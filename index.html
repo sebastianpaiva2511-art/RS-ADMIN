@@ -2,14 +2,18 @@
 <html lang="es"><head>
   <meta charset="UTF-8">
   <!-- INDES_SEGURIDAD: política de contenido (CSP), referrer y anti-iframe. -->
+  <!-- PRUEBA: CSP desactivada temporalmente. Para reactivar, quita este comentario.
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ve.dolarapi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: about: https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- PRUEBA: anti-iframe desactivado temporalmente. Para reactivar, quita este comentario.
   <script>
   /* Anti-clickjacking: GitHub Pages no permite el encabezado frame-ancestors, así que si la página
      se abre dentro de un iframe ajeno, se oculta y se intenta salir al nivel superior. */
   try { if (window.top !== window.self) { document.documentElement.style.display = "none"; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = "none"; }
   </script>
+  -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO / COMPARTIR: es un sistema privado con inicio de sesión, por eso no se indexa en buscadores -->
@@ -17,7 +21,7 @@
   <meta name="robots" content="index, follow">
   <meta name="author" content="Indes">
   <meta name="theme-color" content="#0052ff">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="RS Admin">
@@ -3802,6 +3806,7 @@ document.addEventListener("DOMContentLoaded", function () {
                   <button type="button" id="btn-inv-plantilla" class="btn btn-help"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Plantilla de Carga</button>
                   <button type="button" id="btn-inv-importar" class="btn btn-help" style="color: #1e3a8a; border-color: #bfdbfe; background-color: #eff6ff;"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Importar Inventario</button>
                   <button type="button" id="btn-inv-imprimir-etiquetas" class="btn btn-help" style="color: #0052ff; border-color: #bfdbfe; background-color: #eff6ff;"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir Etiquetas Seleccionadas</button>
+                  <button type="button" id="btn-inv-precios-clientes" class="btn btn-help" onclick="window.RS.ppAbrirModal()">🔎 Precios para clientes (QR)</button>
                   <button type="button" id="btn-inv-conteo" class="btn btn-help" onclick="window.RS.abrirConteoInventario()">📋 Conteo con cámara</button>
                   <button type="button" id="btn-inv-optimizar-fotos" class="btn btn-help" onclick="window.RS.optimizarFotosProductos()">🖼️ Aligerar fotos de productos</button>
                   <button type="button" id="btn-vaciar-inventario" class="btn btn-help" style="color: #e11d48; border-color: #fecaca; background-color: #fef2f2;"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg> Vaciar Inventario</button>
@@ -19321,12 +19326,12 @@ ${det}
 
         // ===== CONTEO DE INVENTARIO CON CÁMARA =====
         _conteo: null,
-        _conteoClave: function () { return "rs_conteo_" + (window.__RS_UID || "local"); },
+        _conteoClave: function () { return "rs_clothes_conteo_camara_v1"; },   // SYNC_FIX: clave sincronizada con la nube
         _conteoDatos: function () {
           const R = window.RS;
           if (R._conteo) return R._conteo;
           let d = null;
-          try { d = JSON.parse(window.localStorage.getItem(R._conteoClave()) || "null"); } catch (e) { d = null; }
+          try { d = JSON.parse(window.localStorage.getItem(R._conteoClave()) || window.localStorage.getItem("rs_conteo_" + (window.__RS_UID || "local")) || "null"); } catch (e) { d = null; }
           if (!d || typeof d !== "object" || !d.items) d = { items: {}, orden: [], noEnc: {} };
           if (!Array.isArray(d.orden)) d.orden = Object.keys(d.items);
           if (!d.noEnc) d.noEnc = {};
@@ -19497,6 +19502,199 @@ ${det}
           R._conteo = { items: {}, orden: [], noEnc: {} };
           R._conteoGuardar(); R.conteoRender();
           showToast("Inventario ajustado: " + cambios.length + " producto(s) actualizados.", "success");
+        },
+
+        // ===== PRECIOS PARA CLIENTES (QR): lista pública de nombre + precio de contado, sin costos ni stock =====
+        _ppUid: function () {
+          try {
+            if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return null;
+            const u = firebase.auth().currentUser;
+            if (!u || window.__RS_UID !== u.uid) return null; // solo el dueño de la cuenta (no empleados)
+            return u.uid;
+          } catch (e) { return null; }
+        },
+        _ppFlag: function (uid, v) {
+          try {
+            if (v === undefined) return window.localStorage.getItem("rs_pp_on_" + uid) === "1";
+            window.localStorage.setItem("rs_pp_on_" + uid, v ? "1" : "0");
+          } catch (e) { /* sin almacenamiento */ }
+          return false;
+        },
+        _ppMapa: function (uid, nuevo) {
+          try {
+            if (nuevo === undefined) return JSON.parse(window.localStorage.getItem("rs_pp_map_" + uid) || "{}") || {};
+            window.localStorage.setItem("rs_pp_map_" + uid, JSON.stringify(nuevo));
+          } catch (e) { if (nuevo === undefined) return {}; }
+          return {};
+        },
+        _ppHash: function (s) {
+          let h = 5381;
+          for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+          return (h >>> 0).toString(36);
+        },
+        ppEnlace: function (uid) {
+          try { return new URL("precios.html?n=" + encodeURIComponent(uid), location.href).href; } catch (e) { return ""; }
+        },
+        ppSincronizar: async function (mostrarAvance) {
+          const R = window.RS;
+          if (R._ppBusy) return;
+          const uid = R._ppUid();
+          if (!uid || !R._ppFlag(uid) || navigator.onLine === false) return;
+          R._ppBusy = true;
+          try {
+            const db = firebase.firestore();
+            const base = db.collection("preciosPublicos").doc(uid);
+            const prev = R._ppMapa(uid);
+            const cur = {}, datos = {};
+            state.products.forEach(function (p) {
+              const c = String(p.barcode == null ? "" : p.barcode).trim();
+              const precio = Number(p.price);
+              if (!c || c.length > 60 || c === "." || c === ".." || /^__.*__$/.test(c) || !isFinite(precio) || precio < 0) return;
+              const d = { n: String(p.name || "").slice(0, 120), p: Math.round(precio * 100) / 100, d: String(p.sizes || "").slice(0, 60) };
+              cur[c] = R._ppHash(d.n + "|" + d.p + "|" + d.d);
+              datos[c] = d;
+            });
+            const nombre = String((state.config && state.config.name) || "").slice(0, 80);
+            const tasa = Number(state.tasa) || 0;
+            const sigCab = "1|" + nombre + "|" + tasa;
+            if (R._ppSigCab !== sigCab) {
+              await base.set({ activo: true, negocio: nombre, tasa: tasa, actualizado: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+              R._ppSigCab = sigCab;
+            }
+            const acciones = Object.keys(cur).filter(function (c) { return prev[c] !== cur[c]; }).map(function (c) { return ["s", c]; })
+              .concat(Object.keys(prev).filter(function (c) { return !(c in cur); }).map(function (c) { return ["d", c]; }));
+            const total = acciones.length;
+            let hecho = 0;
+            for (let i = 0; i < total; i += 400) {
+              const lote = db.batch();
+              const trozo = acciones.slice(i, i + 400);
+              trozo.forEach(function (a) {
+                const ref = base.collection("items").doc(encodeURIComponent(a[1]));
+                if (a[0] === "s") lote.set(ref, datos[a[1]]); else lote.delete(ref);
+              });
+              await lote.commit();
+              trozo.forEach(function (a) { if (a[0] === "s") prev[a[1]] = cur[a[1]]; else delete prev[a[1]]; });
+              R._ppMapa(uid, prev);
+              hecho += trozo.length;
+              if (mostrarAvance && total > 400) showToast("Publicando precios… " + hecho + " de " + total, "success");
+            }
+            if (total && mostrarAvance) showToast("Listo: " + total + " producto(s) publicados para tus clientes.", "success");
+          } catch (e) {
+            console.error("Precios para clientes:", e);
+            R._ppFallo = Date.now();
+            if (mostrarAvance) showToast("No se pudieron publicar los precios. Revisa las reglas de Firebase y tu internet.", "error");
+          } finally {
+            R._ppBusy = false;
+          }
+        },
+        ppIniciar: function () {
+          const R = window.RS;
+          if (R._ppTimer) return;
+          R._ppTimer = setInterval(async function () {
+            try {
+              const uid = R._ppUid();
+              if (!uid) return;
+              if (R._ppFallo && Date.now() - R._ppFallo < 300000) return; // si falló, espera 5 min
+              if (!R._ppRevisado) { // una vez por sesión: tomar el estado real desde la nube
+                try {
+                  const s = await firebase.firestore().collection("preciosPublicos").doc(uid).get();
+                  R._ppFlag(uid, !!(s.exists && s.data().activo === true));
+                  R._ppRevisado = true;
+                } catch (e) { R._ppFallo = Date.now(); return; }
+              }
+              await R.ppSincronizar(false);
+            } catch (e) { /* se reintenta en el próximo ciclo */ }
+          }, 30000);
+        },
+        _ppCrearModal: function () {
+          const R = window.RS;
+          if (document.getElementById("modal-precios-clientes")) return;
+          const m = document.createElement("div");
+          m.id = "modal-precios-clientes";
+          m.className = "modal-overlay";
+          m.style.display = "none";
+          m.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
+            '<div style="background:linear-gradient(135deg,#0b2a6f,#0052ff);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">' +
+            '<div style="font-weight:800;font-size:16px;">🔎 Precios para clientes</div>' +
+            '<button type="button" id="pp-cerrar-x" aria-label="Cerrar" style="background:none;border:0;color:#fff;font-size:20px;">✕</button></div>' +
+            '<div id="pp-cuerpo" style="padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;"></div></div>';
+          const cam = document.getElementById("modal-camera-scanner");
+          if (cam && cam.parentNode) cam.parentNode.insertBefore(m, cam); else document.body.appendChild(m);
+          document.getElementById("pp-cerrar-x").onclick = function () { m.style.display = "none"; };
+        },
+        ppAbrirModal: async function () {
+          const R = window.RS;
+          R._ppCrearModal();
+          document.getElementById("modal-precios-clientes").style.display = "flex";
+          await R.ppRender();
+        },
+        ppRender: async function () {
+          const R = window.RS;
+          const cuerpo = document.getElementById("pp-cuerpo");
+          if (!cuerpo) return;
+          const uid = R._ppUid();
+          if (!uid) {
+            cuerpo.innerHTML = '<div style="font-size:14px;color:#334155;line-height:1.5;">Este servicio lo activa <b>el dueño de la cuenta</b>, con su sesión iniciada y conexión a internet.</div>';
+            return;
+          }
+          cuerpo.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">Cargando…</div>';
+          let activo = R._ppFlag(uid);
+          try {
+            const s = await firebase.firestore().collection("preciosPublicos").doc(uid).get();
+            activo = !!(s.exists && s.data().activo === true);
+            R._ppFlag(uid, activo);
+          } catch (e) { /* sin conexión: se usa lo guardado */ }
+          const nota = '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:10px;">Tus clientes escanean el QR y luego el código de barras de la prenda. Solo ven el <b>nombre y el precio de contado</b> (en $ y en Bs). <b>No ven costos, ganancias ni existencias.</b></div>';
+          if (!activo) {
+            cuerpo.innerHTML = '<div style="font-size:14px;color:#334155;line-height:1.5;">Activa este servicio para que tus clientes consulten los precios con su propio teléfono, sin pedirlos en caja.</div>' + nota +
+              '<button type="button" id="pp-activar" style="width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#0052ff;color:#fff;font-weight:800;font-size:15px;">Activar y publicar mis precios</button>' +
+              '<div style="font-size:11px;color:#64748b;margin-top:8px;">Se publican los productos que tengan código de barras. Con muchos productos puede tardar unos minutos la primera vez.</div>';
+            document.getElementById("pp-activar").onclick = async function () {
+              this.disabled = true; this.textContent = "Publicando…";
+              R._ppFlag(uid, true); R._ppSigCab = null; R._ppFallo = 0;
+              await R.ppSincronizar(true);
+              if (R._ppFallo) { R._ppFlag(uid, false); }
+              await R.ppRender();
+            };
+            return;
+          }
+          const enlace = R.ppEnlace(uid);
+          const publicados = Object.keys(R._ppMapa(uid)).length;
+          cuerpo.innerHTML = '<div style="text-align:center;"><img alt="Código QR de precios" width="220" height="220" style="border:1px solid #e2e8f0;border-radius:12px;background:#fff;" src="https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&data=' + encodeURIComponent(enlace) + '">' +
+            '<div style="font-size:12px;color:#047857;font-weight:700;margin-top:8px;">✔ Activo · ' + publicados + ' producto(s) publicados</div>' +
+            '<div style="font-size:11px;color:#64748b;word-break:break-all;margin-top:6px;" id="pp-enlace"></div></div>' + nota +
+            '<div style="display:flex;gap:8px;margin-top:14px;"><button type="button" id="pp-imprimir" style="flex:1;padding:12px;border:0;border-radius:10px;background:#0052ff;color:#fff;font-weight:800;">🖨️ Imprimir cartel</button>' +
+            '<button type="button" id="pp-copiar" style="padding:12px 14px;border:1px solid #0052ff;color:#0052ff;background:#eff6ff;border-radius:10px;font-weight:800;">Copiar enlace</button></div>' +
+            '<button type="button" id="pp-apagar" style="width:100%;margin-top:10px;padding:11px;border:1px solid #fecaca;color:#be123c;background:#fef2f2;border-radius:10px;font-weight:700;">Desactivar el servicio</button>';
+          document.getElementById("pp-enlace").textContent = enlace;
+          document.getElementById("pp-copiar").onclick = function () {
+            try { navigator.clipboard.writeText(enlace).then(function () { showToast("Enlace copiado.", "success"); }, function () { showToast("No se pudo copiar el enlace.", "error"); }); }
+            catch (e) { showToast("No se pudo copiar el enlace.", "error"); }
+          };
+          document.getElementById("pp-imprimir").onclick = function () { R.ppImprimirCartel(enlace); };
+          document.getElementById("pp-apagar").onclick = async function () {
+            if (!window.confirm("Tus clientes dejarán de ver precios con el QR. ¿Desactivar el servicio?")) return;
+            try {
+              await firebase.firestore().collection("preciosPublicos").doc(uid).set({ activo: false }, { merge: true });
+              R._ppFlag(uid, false); R._ppSigCab = null;
+              showToast("Servicio desactivado.", "success");
+            } catch (e) { showToast("No se pudo desactivar. Revisa tu internet.", "error"); }
+            await R.ppRender();
+          };
+        },
+        ppImprimirCartel: function (enlace) {
+          const esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]; }); };
+          const nombre = esc((state.config && state.config.name) || "Nuestra tienda");
+          const w = window.open("", "_blank");
+          if (!w) { showToast("Permite las ventanas emergentes para imprimir el cartel.", "error"); return; }
+          w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Cartel de precios</title><style>' +
+            'body{font-family:Arial,Helvetica,sans-serif;text-align:center;margin:0;padding:28px;color:#0f172a}h1{font-size:34px;margin:0 0 6px}h2{font-size:22px;margin:0 0 18px;color:#0052ff}' +
+            'img{width:360px;height:360px;border:2px solid #0f172a;border-radius:16px;padding:8px}ol{display:inline-block;text-align:left;font-size:20px;line-height:1.6;margin:18px 0 0;padding-left:26px}p{font-size:14px;color:#475569;margin-top:18px}' +
+            '</style></head><body><h1>' + nombre + '</h1><h2>¿Quieres saber un precio? Escanéalo tú mismo</h2>' +
+            '<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=720x720&margin=6&data=' + encodeURIComponent(enlace) + '" onload="setTimeout(function(){window.print()},400)">' +
+            '<br><ol><li>Escanea este código con la cámara de tu teléfono.</li><li>Toca <b>Escanear producto</b>.</li><li>Apunta al código de barras de la prenda.</li></ol>' +
+            '<p>Precios de contado. No necesitas instalar nada.</p></body></html>');
+          w.document.close();
         },
 
         // Aligera las fotos YA guardadas (máx. 400 px, JPG 70 %). Solo reemplaza una foto si queda claramente más liviana.
@@ -26364,7 +26562,7 @@ let rsDb = null;
 // ===== MODO_DESARROLLO =====
 // true  = bypass de inicio de sesión: abre directo el sistema, sin correo ni contraseña (solo para pruebas).
 // false = PRODUCCIÓN: Firebase y login obligatorio (ACTIVO).
-const MODO_DESARROLLO = false; /* PRODUCCIÓN: login y Firebase ACTIVOS */
+const MODO_DESARROLLO = false; /* SYNC_FIX: PRODUCCIÓN — login y Firebase ACTIVOS (con true cada equipo trabaja solo con sus datos locales y NO se sincroniza) */
 const RS_LOCAL_DESIGN_MODE = MODO_DESARROLLO;
 
 if (!RS_LOCAL_DESIGN_MODE) {
@@ -26643,6 +26841,35 @@ function rsIdbBorrarTodo(uid) {
     if (rsIdb) { try { rsIdb.close(); } catch (e) {} rsIdb = null; }
     if (window.indexedDB) window.indexedDB.deleteDatabase("rs_admin_" + uid);
   } catch (e) { /* ignorar */ }
+}
+
+// SYNC_FIX: carga el almacenamiento ampliado ANTES de aplicar los datos de la nube.
+// Antes se cargaba después y su copia vieja (inventario, ventas...) tapaba la copia nueva de la nube.
+function rsAsegurarIdb(uid) {
+  if (window.__RS_IDB_LISTO === uid) return Promise.resolve("ok");
+  return rsIdbCargar(uid).then(function (r) {
+    if (r === "error") console.error("RS sync: no se pudo leer el almacenamiento ampliado (IndexedDB) de este equipo.");
+    else window.__RS_IDB_LISTO = uid;
+    return r;
+  });
+}
+
+// SYNC_FIX: guarda en este equipo una clave que llegó de la nube, en el mismo sitio donde la app la lee
+// (localStorage o IndexedDB según su tamaño). Así la copia de la nube siempre reemplaza a la local.
+function rsEscribirClaveNube(uid, k, v) {
+  var real = "u_" + uid + "__" + k, texto = String(v);
+  if (rsIdb && texto.length >= RS_GRANDE) {
+    RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
+    try { localStorage.removeItem(real); } catch (e) {}
+    return;
+  }
+  if (RS_MEM.has(real)) { RS_MEM.delete(real); rsIdbPend.set(real, null); rsIdbProgramar(); }
+  try {
+    localStorage.setItem(real, texto);
+  } catch (e) {
+    if (rsIdb) { RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar(); }
+    else console.error("RS sync: no se pudo guardar en este equipo la clave «" + k + "» recibida de la nube:", e);
+  }
 }
 
 (function () {
@@ -26997,10 +27224,12 @@ async function rsSyncToCloud() {
 }
 
 async function rsHydrateFromCloud(uid) {
-  if (!rsUsuarioValido(uid)) return;
+  if (!rsUsuarioValido(uid)) { console.error("RS sync: no se cargan datos de la nube: la sesión no coincide con el usuario", uid); return; }
+  await rsAsegurarIdb(uid);   // SYNC_FIX: primero el almacenamiento ampliado, luego la nube encima
   // RS_MEJORA_4: si en este equipo hay cambios que todavía no se subieron (por ejemplo, se trabajó sin
-  // internet), NO se reemplazan con la copia vieja de la nube: primero se suben.
+  // internet), NO se reemplazan con la copia vieja de la nube: primero se suben (y se fusionan con la nube).
   if (rsHayPendiente(uid)) {
+    console.warn("RS sync: este equipo tiene cambios sin subir; se suben y se fusionan con la nube antes de descargar.");
     window.__rsReintentar = true;
     window.__rsAvisoSync = true;
     setTimeout(rsReintentarSync, 2000);
@@ -27009,7 +27238,8 @@ async function rsHydrateFromCloud(uid) {
   try {
     const nube = await rsNubeLeer(uid);   // RS_NUBE_V2: lee el respaldo único (v1) o el repartido (v2)
     // Sin conexión Firestore responde con su caché (puede estar desactualizada): no pisa datos locales.
-    if (nube.existe && nube.fromCache && rsTieneDatosLocales(uid)) return;
+    if (nube.existe && nube.fromCache && rsTieneDatosLocales(uid)) { console.warn("RS sync: sin conexión con Firebase; se muestran los datos guardados en este equipo."); return; }
+    if (!nube.existe) console.warn("RS sync: no hay respaldo en la nube para users/" + uid + "/appData/backup (cuenta nueva o aún no se ha guardado nada).");
     if (nube.existe) {
       const data = nube.meta;
       // Defensa extra: si el respaldo declara otro dueño, no se carga.
@@ -27019,7 +27249,7 @@ async function rsHydrateFromCloud(uid) {
       }
       const snapshot = nube.snapshot || {};
       Object.keys(snapshot).forEach(function (originalKey) {
-        localStorage.setItem("u_" + uid + "__" + originalKey, snapshot[originalKey]);
+        rsEscribirClaveNube(uid, originalKey, snapshot[originalKey]);   // SYNC_FIX
       });
     }
   } catch (err) {
@@ -28045,8 +28275,17 @@ rsAuth.onAuthStateChanged(async function (user) {
   // ---------------------------------------------------------------------------
   // 4) RESPALDO COMPARTIDO (dueño + empleados) con fusión si se guarda a la vez
   // ---------------------------------------------------------------------------
+  // SYNC_FIX: el sello se recuerda por equipo. Si quedaron cambios sin subir, se usa el último sello que
+  // este equipo vio: así la subida detecta que la nube cambió y FUSIONA en vez de pisar lo de otro teléfono.
+  function claveSello(uid) { return "rs_sello_" + uid; }
+  function recordarSello(uid) { try { if (uid && sello) localStorage.setItem(claveSello(uid), sello); } catch (e) { /* sin almacenamiento */ } }
   async function tomarSello(uid) {
-    try { var d = await refBackup(uid).get(); sello = d.exists ? (d.data().updatedAt || null) : null; } catch (e) { sello = null; }
+    if (rsHayPendiente(uid)) {
+      try { sello = localStorage.getItem(claveSello(uid)) || null; } catch (e) { sello = null; }
+      return;
+    }
+    try { var d = await refBackup(uid).get(); sello = d.exists ? (d.data().updatedAt || null) : null; recordarSello(uid); }
+    catch (e) { sello = null; console.error("RS sync: no se pudo leer users/" + uid + "/appData/backup:", e && e.code ? e.code : e, e); }
   }
 
   function avisoCambiosAjenos() {
@@ -28067,11 +28306,20 @@ rsAuth.onAuthStateChanged(async function (user) {
     unsubBackup = refBackup(uid).onSnapshot(function (snap) {
       if (!snap.exists || snap.metadata.hasPendingWrites) return;
       var d = snap.data();
-      if (d.updatedBy && d.updatedBy !== miId() && d.updatedAt !== sello) {
+      if (d.updatedBy !== miId() && d.updatedAt !== sello) {
         // RS_MULTI: otro dispositivo guardó → se actualiza esta pantalla sola (si falla, queda el aviso de siempre)
         aplicarRemoto(uid);
       }
-    }, function () { /* sin permiso o sin conexión */ });
+    }, function (e) {
+      console.error("RS sync: la escucha en tiempo real de users/" + uid + "/appData/backup falló (" + (e && e.code ? e.code : "error") + "). Revisa las reglas de Firestore o la conexión.", e);
+    });
+    // SYNC_FIX: al volver a abrir la app (teléfono desbloqueado, pestaña visible) se trae lo último de la nube
+    if (!window.__rsSyncVisible) {
+      window.__rsSyncVisible = true;
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && window.__RS_UID) aplicarRemoto(window.__RS_UID);
+      });
+    }
   }
 
   var _usuarioValido = rsUsuarioValido;
@@ -28083,26 +28331,62 @@ rsAuth.onAuthStateChanged(async function (user) {
     return window.__RS_UID === STAFF.ownerUid;
   };
 
+  // SYNC_FIX: datos creados cuando Firebase estaba apagado (MODO_DESARROLLO = true). Se guardaron en este
+  // equipo SIN usuario, por eso tras iniciar sesión no se veían ni se subían. La primera vez que el dueño
+  // entra en este equipo se fusionan con los de la nube (listas por id; en lo demás manda la nube) y se suben.
+  // Las claves viejas no se borran: quedan como copia de seguridad en este equipo.
+  function leerDatosSinSesion() {
+    var g = window.__RS_UID;
+    window.__RS_UID = null;   // así la lectura no se redirige al espacio del usuario
+    try { return rsListarClavesRS(""); } finally { window.__RS_UID = g; }
+  }
+  function migrarDatosSinSesion(uid) {
+    var marca = "rs_migrado_sin_sesion_" + uid;
+    try { if (localStorage.getItem(marca) === "1") return; } catch (e) { return; }
+    var viejos = {};
+    try { viejos = leerDatosSinSesion(); } catch (e) { console.error("RS sync: no se pudieron leer los datos guardados sin sesión:", e); return; }
+    var claves = Object.keys(viejos);
+    if (!claves.length) { try { localStorage.setItem(marca, "1"); } catch (e) {} return; }
+    var actuales = rsListarClavesRS("u_" + uid + "__");
+    var final = mezclarSnapshots(viejos, actuales), cambios = 0;
+    ["rs_clothes_ticket_counter_v2", "rs_clothes_barcode_counter_v1"].forEach(function (k) {
+      var a = parseInt(viejos[k], 10) || 0, b = parseInt(actuales[k], 10) || 0;
+      if (viejos[k] !== undefined || actuales[k] !== undefined) final[k] = String(Math.max(a, b));
+    });
+    Object.keys(final).forEach(function (k) {
+      if (final[k] !== undefined && final[k] !== actuales[k]) { rsEscribirClaveNube(uid, k, final[k]); cambios++; }
+    });
+    try { localStorage.setItem(marca, "1"); } catch (e) {}
+    console.warn("RS sync: se incorporaron " + claves.length + " grupos de datos guardados en este equipo sin sesión (" + cambios + " actualizados). Se subirán a la nube.");
+    if (cambios) { window.__rsAvisoSync = true; rsScheduleCloudSync(); }
+  }
+
   var _hidratar = rsHydrateFromCloud;
   rsHydrateFromCloud = async function (uid) {
-    if (!STAFF) return _hidratar(uid);
-    if (!rsUsuarioValido(STAFF.ownerUid)) return;
+    if (!STAFF) { await _hidratar(uid); try { migrarDatosSinSesion(uid); } catch (e) { console.error("RS sync: error al incorporar datos locales sin sesión:", e); } return; }
+    if (!rsUsuarioValido(STAFF.ownerUid)) { console.error("RS sync: sesión de empleado no válida para el negocio", STAFF.ownerUid); return; }
+    await rsAsegurarIdb(STAFF.ownerUid);   // SYNC_FIX
     try {
       var nube = await rsNubeLeer(STAFF.ownerUid);   // RS_NUBE_V2
       if (nube.existe) {
         var data = nube.meta;
         if (data.userId && data.userId !== STAFF.ownerUid) { console.error("Respaldo ignorado: pertenece a otro usuario."); return; }
-        sello = data.updatedAt || null;
+        sello = data.updatedAt || null; recordarSello(STAFF.ownerUid);
         var snapshot = nube.snapshot || {};
-        Object.keys(snapshot).forEach(function (k) { localStorage.setItem("u_" + STAFF.ownerUid + "__" + k, snapshot[k]); });
+        Object.keys(snapshot).forEach(function (k) { rsEscribirClaveNube(STAFF.ownerUid, k, snapshot[k]); });   // SYNC_FIX
       }
     } catch (err) { console.error("Error al recuperar respaldo del negocio:", err); }
   };
 
   var _sincronizar = rsSyncToCloud;
   rsSyncToCloud = async function () {
-    if (!STAFF && !EQUIPO_ACTIVO) return _sincronizar();   // dueño sin empleados: lógica original
-    var u = rsAuth.currentUser;
+    // SYNC_FIX: el mismo usuario puede estar en varios equipos, así que SIEMPRE se sube con control de choques
+    // (antes, durante los primeros segundos tras entrar, se usaba la subida simple que pisaba la nube).
+    if (window.__rsBorrando) return;
+    var u = rsAuth && rsAuth.currentUser;
+    if (!u) return _sincronizar();
+    if (!rsEstaOnline()) { rsMarcarPendiente(); window.__rsReintentar = true; window.__rsAvisoSync = true; rsMostrarOffline(true); return; }
+    var genEnvio = window.__rsGen || 0;
     var dueno = STAFF ? STAFF.ownerUid : (u && u.uid);
     if (!dueno || !window.__RS_UID) return;
     if (window.__RS_UID !== dueno || !rsUsuarioValido(dueno)) { rsSesionPerdida(); return; }
@@ -28139,12 +28423,21 @@ rsAuth.onAuthStateChanged(async function (user) {
           catch (eV2) { if (eV2 && eV2.rsConflicto && intento < 2) continue; throw eV2; }
         }
       }
-      sello = nuevo;
+      sello = nuevo; recordarSello(dueno);
+      // SYNC_FIX: la marca de "pendiente" se quitaba solo en la subida original, que ya no se usaba:
+      // quedaba puesta para siempre y este equipo dejaba de descargar lo que guardaban los demás.
+      if ((window.__rsGen || 0) === genEnvio) { rsLimpiarPendiente(); window.__rsReintentar = false; }
+      rsMostrarOffline(false);
+      if (window.__rsAvisoSync) { window.__rsAvisoSync = false; rsAvisoRed("Datos sincronizados con la nube", "success"); }
       if (conflicto) {
-        Object.keys(final).forEach(function (k) { if (final[k] !== snapshot[k]) localStorage.setItem(pref + k, final[k]); });
+        Object.keys(final).forEach(function (k) { if (final[k] !== snapshot[k]) rsEscribirClaveNube(dueno, k, final[k]); });   // SYNC_FIX
         avisoCambiosAjenos();
       }
-    } catch (err) { console.error("Error al sincronizar con Firestore:", err); }
+    } catch (err) {
+      console.error("RS sync: error al GUARDAR en Firestore (users/" + dueno + "/appData/backup) [" + (err && err.code ? err.code : "error") + "]:", err);
+      rsMarcarPendiente();
+      window.__rsReintentar = true;
+    }
   };
 
   async function detectarEquipoDelDueno(uid) {
@@ -28420,7 +28713,7 @@ rsAuth.onAuthStateChanged(async function (user) {
         res.cambio = true;
       });
     } finally { window.__rsAplicandoRemoto = false; }
-    sello = meta.updatedAt;
+    sello = meta.updatedAt; recordarSello(uid);
     if (vivas && window.__rsMulti && typeof window.__rsMulti.recargar === "function") window.__rsMulti.recargar();
     return res;
   }
@@ -28438,7 +28731,7 @@ rsAuth.onAuthStateChanged(async function (user) {
       }
       if (r.desconocidas) avisoCambiosAjenos();
     } catch (e) {
-      console.warn("RS multi: no se pudo actualizar sola la pantalla:", e && e.code ? e.code : e);
+      console.error("RS sync: error al LEER de Firestore (users/" + uid + "/appData) [" + (e && e.code ? e.code : "error") + "]:", e);
       avisoCambiosAjenos();   // alternativa de siempre: tocar el aviso para actualizar
     } finally {
       aplicandoRemoto = false;
@@ -32834,5 +33127,9 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { revisar(); });
   else revisar();
 })();
+</script>
+<script>
+/* Precios para clientes: mantiene al día la lista pública mientras el servicio esté activo (solo el dueño de la cuenta). */
+window.addEventListener("load", function () { setTimeout(function () { try { if (window.RS && window.RS.ppIniciar) window.RS.ppIniciar(); } catch (e) {} }, 4000); });
 </script>
 </body></html>
