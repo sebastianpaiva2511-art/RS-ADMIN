@@ -26875,8 +26875,12 @@ function rsAsegurarIdb(uid) {
 function rsEscribirClaveNube(uid, k, v) {
   var real = "u_" + uid + "__" + k, texto = String(v);
   if (rsIdb && texto.length >= RS_GRANDE) {
-    RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
+    // FIX_INVENTARIO: localStorage.removeItem() está interceptado y, si la clave ya está en RS_MEM, la borra de
+    // RS_MEM y marca su borrado en IndexedDB. Antes se llamaba DESPUÉS de guardar el dato grande (inventario con
+    // fotos, p. ej.), así que el inventario recién descargado de la nube se borraba y la app arrancaba vacía.
+    // Ahora se quita primero la copia vieja de localStorage y recién después se guarda el dato nuevo.
     try { localStorage.removeItem(real); } catch (e) {}
+    RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
     return;
   }
   if (RS_MEM.has(real)) { RS_MEM.delete(real); rsIdbPend.set(real, null); rsIdbProgramar(); }
