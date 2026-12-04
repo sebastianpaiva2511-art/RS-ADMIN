@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rescate de inventario</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14213d;--mut:#5b6678;--ac:#0052ff;--ok:#0a7a3d;--wa:#a15c00;--er:#b3261e;--bd:#dde1e8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--tx:#eef1f7;--mut:#9aa6bd;--ac:#5b8cff;--ok:#4cd08a;--wa:#f0b24a;--er:#ff8a80;--bd:#2a3550}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:16px;font-weight:700}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button:disabled{opacity:.5}
+#log div{font-size:14px;margin:4px 0;word-break:break-word}
+.ok{color:var(--ok)}.warn{color:var(--wa)}.err{color:var(--er)}
+.big{font-size:30px;font-weight:800;margin:0}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<main>
+  <h1>Rescate de inventario</h1>
+  <p class="sub">Solo lee tu copia en la nube. No borra ni cambia nada.</p>
+
+  <div class="card">
+    <label for="em">Correo con el que entras al sistema</label>
+    <input id="em" type="email" autocomplete="username" inputmode="email">
+    <label for="pw">Contraseña</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button id="go" type="button">Entrar y leer mi copia</button>
+  </div>
+
+  <div class="card" id="logc" hidden><div id="log"></div></div>
+
+  <div class="card" id="res" hidden>
+    <p class="big" id="n">0</p>
+    <p class="note" id="nt">productos encontrados</p>
+    <button id="dl" type="button">Descargar inventario</button>
+    <button id="dlall" type="button" class="sec">Descargar copia completa (por seguridad)</button>
+    <p class="note" style="margin-top:12px">Luego, en el sistema: Configuración → Restaurar copia de seguridad → elige el archivo descargado.</p>
+  </div>
+</main>
+
+<script>
+var cfg = {
+  apiKey: "AIzaSyAe4LpQ0WzRxBFbhtQXtvzS9dksMwFWeBw",
+  authDomain: "rs-admin-ea110.firebaseapp.com",
+  projectId: "rs-admin-ea110",
+  storageBucket: "rs-admin-ea110.firebasestorage.app",
+  messagingSenderId: "36666000485",
+  appId: "1:36666000485:web:967803d32e5a17cf93f28c"
+};
+firebase.initializeApp(cfg);
+var auth = firebase.auth(), db = firebase.firestore();
+var $ = function (id) { return document.getElementById(id); };
+var snapshotFinal = null, productos = [], categorias = null;
+
+function log(t, c) {
+  $('logc').hidden = false;
+  var d = document.createElement('div'); d.textContent = t; if (c) d.className = c;
+  $('log').appendChild(d);
+}
+
+function bajar(nombre, obj) {
+  var blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function desempaquetar(datos) {
+  var snap = {}, arr = {}, pie = {};
+  Object.keys(datos).forEach(function (id) {
+    var d = datos[id];
+    if (d.t === 's') (d.items || []).forEach(function (it) { snap[it.k] = it.v; });
+    else if (d.t === 'a') { (arr[d.k] = arr[d.k] || [])[d.i] = d.v; }
+    else if (d.t === 'p') { (pie[d.k] = pie[d.k] || [])[d.i] = d.v; }
+  });
+  Object.keys(arr).forEach(function (k) {
+    var todo = [], l = arr[k];
+    for (var i = 0; i < l.length; i++) {
+      if (typeof l[i] !== 'string') { log('Falta el lote ' + i + ' de ' + k, 'err'); continue; }
+      Array.prototype.push.apply(todo, JSON.parse(l[i]));
+    }
+    snap[k] = JSON.stringify(todo);
+  });
+  Object.keys(pie).forEach(function (k) {
+    var l = pie[k], partes = [];
+    for (var i = 0; i < l.length; i++) { if (typeof l[i] === 'string') partes.push(l[i]); else log('Falta la pieza ' + i + ' de ' + k, 'err'); }
+    snap[k] = partes.join('');
+  });
+  return snap;
+}
+
+async function leer() {
+  $('go').disabled = true; $('log').innerHTML = ''; $('res').hidden = true;
+  try {
+    var cred = await auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value);
+    var uid = cred.user.uid;
+    log('Sesión iniciada.', 'ok');
+    var col = db.collection('users').doc(uid).collection('appData');
+    var md = await col.doc('backup').get({ source: 'server' });
+    if (!md.exists) { log('Esta cuenta no tiene documento "backup" en la nube.', 'err'); return; }
+    var m = md.data() || {};
+    log('Copia en la nube del ' + (m.updatedAt || 'fecha desconocida') + ' (versión ' + (m.v || 1) + ').');
+    var snap = {};
+    if (m.v !== 2) {
+      snap = m.snapshot || {};
+    } else {
+      var ids = Object.keys(m.docs || {}), datos = {}, malos = 0;
+      var res = await Promise.all(ids.map(function (id) { return col.doc(id).get({ source: 'server' }); }));
+      ids.forEach(function (id, i) {
+        var d = res[i].exists ? res[i].data() : null;
+        if (!d) { log('FALTA el documento ' + id, 'err'); malos++; return; }
+        if (d.h !== m.docs[id]) { log('La huella no coincide: ' + id, 'warn'); malos++; }
+        datos[id] = d;
+      });
+      log(ids.length + ' documentos leídos, ' + malos + ' con problemas.', malos ? 'warn' : 'ok');
+      snap = desempaquetar(datos);
+    }
+    snapshotFinal = snap;
+    var raw = snap['rs_clothes_products_v2'];
+    productos = raw ? JSON.parse(raw) : [];
+    var rc = snap['rs_clothes_categories_v2'];
+    categorias = rc ? JSON.parse(rc) : null;
+    $('n').textContent = productos.length;
+    $('nt').textContent = productos.length === 1 ? 'producto encontrado' : 'productos encontrados';
+    $('dl').disabled = !productos.length;
+    $('res').hidden = false;
+    log(productos.length ? 'Inventario leído correctamente.' : 'No hay productos en esta copia.', productos.length ? 'ok' : 'err');
+  } catch (e) {
+    log('Error: ' + (e && e.code ? e.code + ' — ' : '') + (e && e.message ? e.message : e), 'err');
+  } finally {
+    $('go').disabled = false;
+    try { await auth.signOut(); } catch (e2) {}
+  }
+}
+
+$('go').addEventListener('click', leer);
+$('dl').addEventListener('click', function () {
+  var data = { products: productos };
+  if (Array.isArray(categorias)) data.categories = categorias;
+  bajar('inventario-rescatado.json', { app: 'Indes', backupVersion: 2, exportedAt: new Date().toISOString(), data: data });
+});
+$('dlall').addEventListener('click', function () { bajar('copia-completa-nube.json', snapshotFinal || {}); });
+</script>
+</body>
+</html>
