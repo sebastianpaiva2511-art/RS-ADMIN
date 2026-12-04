@@ -26684,7 +26684,7 @@ function rsMostrarOffline(si) {
   } catch (e) {}
 }
 
-function rsAvisoRed(msg, tipo) {
+function rsAvisoRed(msg, tipo, duracion) {
   try {
     const c = document.getElementById("toast-container");
     if (!c) return;
@@ -26693,7 +26693,23 @@ function rsAvisoRed(msg, tipo) {
     t.textContent = msg;
     c.appendChild(t);
     requestAnimationFrame(function () { t.classList.add("show"); });
-    setTimeout(function () { t.classList.remove("show"); setTimeout(function () { t.remove(); }, 300); }, 3200);
+    setTimeout(function () { t.classList.remove("show"); setTimeout(function () { t.remove(); }, 300); }, duracion || 3200);
+  } catch (e) {}
+}
+
+// DIAGNOSTICO_NUBE: muestra en pantalla (una vez por minuto) por qué falló el guardado en la nube
+function rsMostrarErrorNube(err, donde) {
+  try {
+    var ahora = Date.now();
+    if (window.__rsUltErrNube && ahora - window.__rsUltErrNube < 60000) return;
+    window.__rsUltErrNube = ahora;
+    var code = (err && err.code) ? String(err.code) : "";
+    var txt = "No se guardó en la nube (" + (code || "error") + ")";
+    if (code === "permission-denied") txt += ": Firebase rechazó el permiso. Faltan o están mal las reglas de Firestore.";
+    else if (code === "resource-exhausted") txt += ": el respaldo es demasiado grande o se superó la cuota.";
+    else if (!code && err && err.message) txt += ": " + String(err.message).slice(0, 90);
+    if (donde) txt += " [" + donde + "]";
+    rsAvisoRed(txt, "error", 10000);
   } catch (e) {}
 }
 
@@ -27218,6 +27234,7 @@ async function rsSyncToCloud() {
     if (window.__rsAvisoSync) { window.__rsAvisoSync = false; rsAvisoRed("Datos sincronizados con la nube", "success"); }
   } catch (err) {
     console.error("Error al sincronizar con Firestore:", err);
+    rsMostrarErrorNube(err, "subida");
     rsMarcarPendiente();
     window.__rsReintentar = true;
   }
@@ -27254,6 +27271,7 @@ async function rsHydrateFromCloud(uid) {
     }
   } catch (err) {
     console.error("Error al recuperar respaldo de Firestore:", err);
+    rsMostrarErrorNube(err, "lectura");
   }
 }
 
@@ -28312,6 +28330,7 @@ rsAuth.onAuthStateChanged(async function (user) {
       }
     }, function (e) {
       console.error("RS sync: la escucha en tiempo real de users/" + uid + "/appData/backup falló (" + (e && e.code ? e.code : "error") + "). Revisa las reglas de Firestore o la conexión.", e);
+      rsMostrarErrorNube(e, "escucha");
     });
     // SYNC_FIX: al volver a abrir la app (teléfono desbloqueado, pestaña visible) se trae lo último de la nube
     if (!window.__rsSyncVisible) {
@@ -28435,6 +28454,7 @@ rsAuth.onAuthStateChanged(async function (user) {
       }
     } catch (err) {
       console.error("RS sync: error al GUARDAR en Firestore (users/" + dueno + "/appData/backup) [" + (err && err.code ? err.code : "error") + "]:", err);
+      rsMostrarErrorNube(err, "subida");
       rsMarcarPendiente();
       window.__rsReintentar = true;
     }
