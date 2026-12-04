@@ -27473,11 +27473,30 @@ async function rsHandleRegister(event) {
 
 function rsHandleLogout() {
   if (MODO_DESARROLLO || !rsAuth) { location.reload(); return; } // sin sesión real en modo desarrollo
-  if (confirm("¿Deseas cerrar sesión?")) {
+  if (!confirm("¿Deseas cerrar sesión?")) return;
+  // FIX_LOGOUT: antes se cerraba la sesión sin esperar la subida pendiente (hay 1,5 s de espera antes de
+  // subir y la subida tarda unos segundos). Al recargar se cortaba y el producto nunca llegaba a la nube.
+  var uid = window.__RS_UID;
+  var cerrar = function () {
     rsAuth.signOut().then(function () {
       location.reload(); // recarga limpia: evita mezclar el estado de dos sesiones distintas
-    });
+    }, function () { location.reload(); });
+  };
+  var hayPendiente = !!(uid && rsHayPendiente(uid));
+  if (!hayPendiente) { cerrar(); return; }
+  if (!rsEstaOnline()) {
+    if (!confirm("Hay cambios que todavía no se subieron a la nube (sin internet). Quedarán guardados en este equipo y se subirán la próxima vez que entres aquí con internet.\n\nSi cierras sesión ahora, NO aparecerán en tus otros equipos todavía. ¿Cerrar sesión de todas formas?")) return;
+    cerrar(); return;
   }
+  try { clearTimeout(rsSyncTimer); } catch (e) {}
+  rsAvisoRed("Guardando tus cambios en la nube antes de salir…", "success", 8000);
+  Promise.race([
+    Promise.resolve().then(function () { return rsSyncToCloud(); }),
+    new Promise(function (r) { setTimeout(r, 15000); })
+  ]).catch(function () { /* se revisa abajo */ }).then(function () {
+    if (rsHayPendiente(uid) && !confirm("No se pudo confirmar que tus últimos cambios se subieron a la nube. Quedan guardados en este equipo.\n\n¿Cerrar sesión de todas formas?")) return;
+    cerrar();
+  });
 }
 
 
@@ -28449,8 +28468,26 @@ rsAuth.onAuthStateChanged(async function (user) {
       rsMostrarOffline(false);
       if (window.__rsAvisoSync) { window.__rsAvisoSync = false; rsAvisoRed("Datos sincronizados con la nube", "success"); }
       if (conflicto) {
-        Object.keys(final).forEach(function (k) { if (final[k] !== snapshot[k]) rsEscribirClaveNube(dueno, k, final[k]); });   // SYNC_FIX
-        avisoCambiosAjenos();
+        // FIX_SYNC_MEMORIA: se guarda lo fusionado SIN pisar cambios hechos en este equipo mientras se subía,
+        // y luego se refresca la memoria de la app. Antes solo cambiaba el almacenamiento: la pantalla seguía
+        // con la lista vieja y el siguiente guardado borraba de la nube lo que había agregado el otro equipo.
+        Object.keys(final).forEach(function (k) {
+          if (final[k] === snapshot[k] || final[k] === undefined) return;
+          var actual = null;
+          try { actual = localStorage.getItem(k); } catch (e) { actual = null; }
+          var valor = final[k];
+          if (actual !== null && actual !== snapshot[k]) {   // hubo un guardado nuevo durante la subida
+            var o = {}, l = {}; o[k] = final[k]; l[k] = actual;
+            valor = mezclarSnapshots(o, l)[k];
+          }
+          rsEscribirClaveNube(dueno, k, valor);   // SYNC_FIX
+        });
+        if (window.__rsMulti && typeof window.__rsMulti.recargar === "function") {
+          try { window.__rsMulti.recargar(); toast("🔄 Datos actualizados desde otro dispositivo"); }
+          catch (eR) { console.warn("RS sync: no se pudo refrescar la pantalla:", eR); avisoCambiosAjenos(); }
+        } else {
+          avisoCambiosAjenos();
+        }
       }
     } catch (err) {
       console.error("RS sync: error al GUARDAR en Firestore (users/" + dueno + "/appData/backup) [" + (err && err.code ? err.code : "error") + "]:", err);
