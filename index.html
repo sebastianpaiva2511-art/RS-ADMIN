@@ -4158,6 +4158,7 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end;">
               <button type="button" id="btn-cobranza-wa" class="btn btn-help">Cobranza por WhatsApp</button>
+              <button type="button" id="btn-open-fiado-anterior" class="btn btn-help">Cuenta Externa</button>
               <button id="btn-open-new-credit" class="btn btn-primary">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 <span>Nuevo Crédito</span>
@@ -7843,6 +7844,56 @@ document.addEventListener("DOMContentLoaded", function () {
           <div class="modal-footer">
             <button type="button" id="btn-cancel-new-credit" class="btn btn-help">Cancelar</button>
             <button type="submit" class="btn btn-primary">Registrar Crédito</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: FIADO ANTERIOR / SALDO MIGRADO (sin productos ni inventario) -->
+    <div id="modal-fiado-anterior" class="modal-overlay" style="display: none;">
+      <div class="modal-box">
+        <div class="modal-header">
+          <strong style="font-size: 14px;">Registrar Cuenta Externa</strong>
+          <button type="button" id="btn-close-fiado" class="btn-icon-box" style="background: none; border: none; color: #ffffff; width: 28px; height: 28px;">✕</button>
+        </div>
+        <form id="form-fiado-anterior" novalidate="">
+          <div class="modal-body">
+            <div class="form-group">
+              <label>Cliente:</label>
+              <select id="fa-client-select" class="form-select"></select>
+            </div>
+            <div class="form-group" id="fa-name-group">
+              <label>Nombre del cliente:</label>
+              <input type="text" id="fa-name" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Monto pendiente:</label>
+              <div style="display: flex; gap: 6px;">
+                <input type="number" step="0.01" min="0" inputmode="decimal" id="fa-amount" class="form-input" style="flex: 1; font-weight: 800; color: #0052ff;">
+                <select id="fa-currency" class="form-select" style="width: 90px;">
+                  <option value="USD">USD</option>
+                  <option value="Bs">Bs</option>
+                </select>
+              </div>
+              <p id="fa-equivalente" style="font-size: 10px; color: #64748b; margin-top: 4px;"></p>
+            </div>
+            <div class="form-group">
+              <label>Concepto / nota:</label>
+              <input type="text" id="fa-concept" class="form-input" placeholder="Saldo migrado sistema anterior">
+            </div>
+            <div class="form-group">
+              <label>Fecha de la deuda:</label>
+              <input type="date" id="fa-date" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Vencimiento (opcional):</label>
+              <input type="date" id="fa-due-date" class="form-input">
+            </div>
+            <p style="font-size: 10px; color: #94a3b8;">No descuenta inventario ni cuenta como venta. Si el cliente ya tiene cuenta, el monto se suma a su deuda.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="btn-cancel-fiado" class="btn btn-help">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar saldo</button>
           </div>
         </form>
       </div>
@@ -12399,9 +12450,7 @@ ${rsCdCss(ancho, fs)}
 
         const query = (filterText || "").trim().toLowerCase();
         const filtered = !query ? state.products : state.products.filter(p =>
-          (p.name || "").toLowerCase().includes(query) ||
-          (p.category || "").toLowerCase().includes(query) ||
-          (p.barcode || "").toLowerCase().includes(query)
+          coincideBusqueda([p.name, p.category, p.barcode], query)
         );
 
         if (filtered.length === 0) {
@@ -12564,9 +12613,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         const disponibles = state.products.filter(p => p.stock > 0);
         const query = (filterText || "").trim().toLowerCase();
         const filtered = !query ? disponibles : disponibles.filter(p =>
-          (p.name || "").toLowerCase().includes(query) ||
-          (p.category || "").toLowerCase().includes(query) ||
-          (p.barcode || "").toLowerCase().includes(query)
+          coincideBusqueda([p.name, p.category, p.barcode], query)
         );
 
         if (disponibles.length === 0) {
@@ -12765,6 +12812,88 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         } catch (e) { console.error(e); }
       }
 
+      // ============================================================
+      // MÓDULO: FIADO ANTERIOR / SALDO INICIAL (migrado de otro sistema)
+      // Usa la misma cuenta por cobrar de siempre (abonos, resumen, WhatsApp),
+      // sin tocar inventario ni registrar ventas.
+      // ============================================================
+      function rsFiadoHoyYMD() {
+        const d = new Date();
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+
+      function rsFiadoFechaHora(ymd) {
+        const p = ymd.split("-").map(Number);
+        const d = new Date();
+        d.setFullYear(p[0], p[1] - 1, p[2]);
+        return d.toLocaleString("es-VE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+      }
+
+      function rsFiadoInit() {
+        const el = id => document.getElementById(id);
+        const limpiar = v => String(v || "").replace(/[<>]/g, "").trim();
+        const cerrar = () => { el("modal-fiado-anterior").style.display = "none"; };
+        const montoUsd = () => {
+          const v = parseFloat(el("fa-amount").value) || 0;
+          const usd = el("fa-currency").value === "Bs" ? (state.tasa > 0 ? v / state.tasa : 0) : v;
+          return Math.round(usd * 100) / 100;
+        };
+        const verEquivalente = () => {
+          const usd = montoUsd();
+          el("fa-equivalente").textContent = usd > 0 ? "Equivale a " + formatUSD(usd) + " · " + formatBS(usd * state.tasa) : "";
+        };
+        const verNombre = () => { el("fa-name-group").style.display = el("fa-client-select").value ? "none" : ""; };
+
+        el("btn-open-fiado-anterior").onclick = () => {
+          el("form-fiado-anterior").reset();
+          el("fa-client-select").innerHTML = '<option value="">➕ Cliente nuevo</option>' +
+            ncListaClientesCredito().map(c => '<option value="' + ncEsc(c.value) + '">' + ncEsc(c.name) + (c.cedula ? " — " + ncEsc(c.cedula) : "") + "</option>").join("");
+          el("fa-date").value = rsFiadoHoyYMD();
+          verNombre();
+          verEquivalente();
+          el("modal-fiado-anterior").style.display = "flex";
+        };
+        el("btn-close-fiado").onclick = cerrar;
+        el("btn-cancel-fiado").onclick = cerrar;
+        el("fa-client-select").onchange = verNombre;
+        el("fa-amount").oninput = verEquivalente;
+        el("fa-currency").onchange = verEquivalente;
+
+        el("form-fiado-anterior").onsubmit = function (e) {
+          e.preventDefault();
+          const sel = ncBuscarClienteLista(el("fa-client-select").value);
+          const name = sel ? sel.name : limpiar(el("fa-name").value);
+          const amount = montoUsd();
+          if (!name) { showToast("Ingresa el nombre del cliente.", "error"); return; }
+          if (!(amount > 0)) { showToast("Ingresa un monto mayor a cero.", "error"); return; }
+
+          const previa = sel
+            ? (state.cxc.find(c => c.id === sel.value) || buscarCreditoExistente(sel.cedula, sel.name))
+            : buscarCreditoExistente("", name);
+          const fecha = rsFiadoFechaHora(el("fa-date").value || rsFiadoHoyYMD());
+          const cuenta = registrarOActualizarCredito({
+            name: name,
+            cedula: sel ? sel.cedula : "",
+            phone: sel ? sel.phone : "",
+            email: sel ? sel.email : "",
+            location: sel ? sel.location : "",
+            amount: amount,
+            dueDate: el("fa-due-date").value,
+            items: [{ name: "Cuenta externa: " + (limpiar(el("fa-concept").value) || "Saldo migrado sistema anterior"), price: amount, quantity: 1, date: fecha }],
+            existingId: previa ? previa.id : null
+          });
+          cuenta.items[cuenta.items.length - 1].externo = true;
+          if (!previa) cuenta.date = fecha;
+
+          const guardado = saveState();
+          renderCxC();
+          if (document.getElementById("view-dashboard")) window.RS.actualizarDashboard();
+          cerrar();
+          if (guardado === false) showToast("No se pudo guardar el saldo en este equipo.", "error");
+          else showToast("Saldo pendiente de " + name + " registrado.", "success");
+        };
+      }
+
       function registrarOActualizarCredito(opts) {
         const { name, phone, cedula, email, location, amount, dueDate, items, existingId } = opts;
 
@@ -12907,9 +13036,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         const disponibles = state.products.filter(p => p.stock > 0);
         const query = (filterText || "").trim().toLowerCase();
         const filtered = !query ? disponibles : disponibles.filter(p =>
-          (p.name || "").toLowerCase().includes(query) ||
-          (p.category || "").toLowerCase().includes(query) ||
-          (p.barcode || "").toLowerCase().includes(query)
+          coincideBusqueda([p.name, p.category, p.barcode], query)
         );
 
         if (disponibles.length === 0) {
@@ -13408,6 +13535,21 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
       }
 
       // 2. RENDERIZADO DEL CATÁLOGO (POS)
+      // MEJORA BUSCADOR: ignora tildes, mayúsculas y el orden de las palabras
+      function normalizarTexto(texto) {
+        return String(texto || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function coincideBusqueda(campos, busqueda) {
+        const texto = normalizarTexto(campos.join(" "));
+        return normalizarTexto(busqueda).split(" ").every(palabra => texto.includes(palabra));
+      }
+
       function renderCatalog() {
         const container = document.getElementById("products-catalog");
         if (!container) return;
@@ -13419,7 +13561,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           const matchCat = state.activeCategory === "Todos" || p.category === state.activeCategory;
           if (!matchCat) return false;
           if (!query) return true;
-          return p.name.toLowerCase().includes(query) || p.sizes.toLowerCase().includes(query);
+          return coincideBusqueda([p.name, p.sizes], query);
         });
 
         if (filtered.length === 0) {
@@ -13524,11 +13666,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
         const invQuery = (state.inventorySearchQuery || "").trim().toLowerCase();
         const filteredProducts = !invQuery ? state.products : state.products.filter(p => {
-          return (p.name || "").toLowerCase().includes(invQuery) ||
-                 (p.id || "").toLowerCase().includes(invQuery) ||
-                 (p.category || "").toLowerCase().includes(invQuery) ||
-                 (p.sizes || "").toLowerCase().includes(invQuery) ||
-                 String(p.barcode || "").toLowerCase().includes(invQuery);
+          return coincideBusqueda([p.name, p.id, p.category, p.sizes, p.barcode], invQuery);
         });
 
         if (filteredProducts.length === 0) {
@@ -22946,6 +23084,8 @@ ${state.config.name || 'RS Moda & Estilo'}
           }, 180));
         }
 
+        rsFiadoInit();
+
         // Nuevo Crédito Modal (con selector inteligente de cliente)
         document.getElementById("btn-open-new-credit").onclick = () => {
           renderClientSelectOptions();
@@ -25708,7 +25848,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         const todas = Array.isArray(state.ofertasVol) ? state.ofertasVol : [];
         const vis = todas.filter(o => {
           const p = rsVolProducto(o.productId);
-          return !q || String(p ? p.name : (o.productName || "")).toLowerCase().indexOf(q) !== -1;
+          return !q || coincideBusqueda([p ? p.name : o.productName], q);
         });
         if (!vis.length) {
           lista.innerHTML = '<div class="rs-rec-empty">' + (todas.length
@@ -25757,7 +25897,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         const q = inp.value.trim().toLowerCase();
         if (!q) { cont.innerHTML = ""; return; }
         const hit = state.products.filter(p =>
-          [p.name, p.category, p.sizes, p.barcode].some(v => String(v == null ? "" : v).toLowerCase().indexOf(q) !== -1)
+          coincideBusqueda([p.name, p.category, p.sizes, p.barcode], q)
         ).slice(0, 8);
         cont.innerHTML = hit.length
           ? hit.map(p => '<button type="button" class="rs-vol-res" data-vol-pick="' + rsVolEsc(p.id) + '"><span>' + rsVolEsc(p.name) +
