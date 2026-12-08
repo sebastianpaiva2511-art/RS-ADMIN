@@ -1624,5 +1624,181 @@ function rsCerrarLegal(){var m=document.getElementById("rs-legal-modal");if(m)m.
     try { new MutationObserver(programar).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   })();
 </script>
+
+<!-- ============================================================ -->
+<!-- MODULO "ERRORES": recibe los fallos que anota el programa de  -->
+<!-- los clientes (coleccion "erroresApp"). Solo lo ve el admin.    -->
+<!-- ============================================================ -->
+<style id="rs-errores-css">
+.er-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.er-chip{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;background:#f1f5f9;color:#334155}
+.er-chip.bad{background:#fee2e2;color:#991b1b}.er-chip.ok{background:#dcfce7;color:#166534}
+.er-tipo{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;white-space:nowrap}
+.er-msg{max-width:440px;word-break:break-word;font-size:12.5px;line-height:1.45}
+.er-det{font-size:11px;color:#64748b;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.er-nuevo td{background:#fff7ed}
+.er-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#nav button .er-badge{display:none;margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center}
+</style>
+<script id="rs-errores-js">
+(function () {
+  "use strict";
+  var LISTA = [], limite = 30, timer = null, cargando = false;
+
+  TITLES.errores = "Errores del sistema";
+
+  // ---------- Menu lateral + seccion ----------
+  var nav = document.getElementById("nav");
+  var btn = document.createElement("button");
+  btn.setAttribute("data-view", "errores");
+  btn.innerHTML = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Errores<span class="er-badge" id="er-badge"></span>';
+  nav.insertBefore(btn, nav.querySelector('[data-view="settings"]'));
+
+  var sec = document.createElement("section");
+  sec.id = "view-errores";
+  sec.className = "view";
+  sec.innerHTML =
+    '<div class="card">' +
+      '<div class="card-head"><div><h2>Errores del sistema</h2><p class="sub">Fallos que el programa detecta en los equipos de tus clientes (guardado en la nube, errores de pantalla, actualizaciones malas). Tus clientes no ven nada de esto.</p></div>' +
+      '<button class="btn btn-secondary btn-sm" id="er-refrescar">Actualizar</button></div>' +
+      '<div class="er-chips" id="er-resumen"></div>' +
+      '<div class="toolbar" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">' +
+        '<select id="er-filtro" aria-label="Filtrar errores"><option value="nuevos">Sin revisar</option><option value="todos">Todos</option></select>' +
+        '<input class="search" id="er-buscar" type="search" placeholder="Buscar por cliente, tipo o mensaje" aria-label="Buscar errores" autocomplete="off">' +
+        '<button class="btn btn-secondary btn-sm" id="er-todo">Marcar todo como revisado</button>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="rt"><thead><tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Mensaje</th><th>Versión</th><th class="num">Acciones</th></tr></thead>' +
+      '<tbody id="er-body"><tr><td colspan="6" class="empty">Abre esta sección para cargar los errores.</td></tr></tbody></table></div>' +
+      '<div class="more"><button class="btn btn-secondary btn-sm" id="er-mas" style="display:none">Mostrar más</button></div>' +
+    '</div>';
+  document.querySelector("main.content").appendChild(sec);
+
+  var $e = function (id) { return document.getElementById(id); };
+  $e("er-refrescar").addEventListener("click", function () { cargar(false); });
+  $e("er-filtro").addEventListener("change", function () { limite = 30; pintar(); });
+  $e("er-buscar").addEventListener("input", function () { limite = 30; pintar(); });
+  $e("er-mas").addEventListener("click", function () { limite += 30; pintar(); });
+  $e("er-todo").addEventListener("click", marcarTodo);
+  $e("er-body").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-act]"); if (!b) return;
+    if (b.getAttribute("data-act") === "ok") marcar(b.getAttribute("data-id"));
+    else borrar(b.getAttribute("data-id"));
+  });
+
+  // ---------- Utilidades ----------
+  function fechaTxt(e) {
+    var d = toDate(e.creadoEn) || (e.creadoCliente ? new Date(e.creadoCliente) : null);
+    if (!d || isNaN(d.getTime())) return { txt: "-", ts: 0 };
+    return { txt: d.toLocaleDateString("es-VE", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " + d.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" }), ts: d.getTime() };
+  }
+  function nuevos() { return LISTA.filter(function (e) { return e.revisado !== true; }).length; }
+  function pintarBadge() {
+    var n = nuevos(), b = $e("er-badge");
+    if (!b) return;
+    b.textContent = n > 99 ? "99+" : String(n);
+    b.style.display = n > 0 ? "inline-flex" : "none";
+  }
+
+  // ---------- Carga y pintado ----------
+  async function cargar(silencioso) {
+    if (!db || !currentAdmin || cargando) return;
+    cargando = true;
+    var body = $e("er-body"), b = $e("er-refrescar");
+    if (!silencioso) { b.disabled = true; body.innerHTML = '<tr><td colspan="6" class="empty">Cargando errores...</td></tr>'; }
+    try {
+      var snap = await db.collection("erroresApp").orderBy("creadoEn", "desc").limit(300).get();
+      LISTA = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+    } catch (e) {
+      console.warn("Errores: no se pudo cargar:", e);
+      if (!silencioso) {
+        LISTA = [];
+        body.innerHTML = '<tr><td colspan="6" class="empty">No se pudieron cargar los errores. Revisa que las reglas de Firestore incluyan la colección "erroresApp" (ver reglas-errores.txt).</td></tr>';
+        $e("er-resumen").innerHTML = "";
+      }
+      cargando = false; b.disabled = false;
+      return;
+    }
+    cargando = false; b.disabled = false;
+    pintarBadge();
+    if (!silencioso || document.getElementById("view-errores").classList.contains("active")) pintar();
+  }
+
+  function pintar() {
+    var q = $e("er-buscar").value.trim().toLowerCase(), f = $e("er-filtro").value;
+    var lista = LISTA.filter(function (e) {
+      if (f === "nuevos" && e.revisado === true) return false;
+      return !q || [e.email, e.tipo, e.mensaje, e.detalle, e.version].join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+    var n = nuevos();
+    $e("er-resumen").innerHTML =
+      '<span class="er-chip ' + (n ? "bad" : "ok") + '">Sin revisar: ' + n + '</span>' +
+      '<span class="er-chip">Total guardados: ' + LISTA.length + '</span>';
+    var body = $e("er-body");
+    if (!lista.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">' + (LISTA.length ? "No hay errores con ese filtro." : "Sin errores registrados. Todo en orden.") + '</td></tr>';
+      $e("er-mas").style.display = "none";
+      return;
+    }
+    body.innerHTML = lista.slice(0, limite).map(function (e) {
+      var nuevo = e.revisado !== true;
+      return '<tr class="' + (nuevo ? "er-nuevo" : "") + '">' +
+        '<td>' + esc(fechaTxt(e).txt) + '</td>' +
+        '<td>' + esc(e.email || e.userId || "-") + (e.online === false ? '<div class="er-det">sin internet</div>' : "") + '</td>' +
+        '<td><span class="er-tipo">' + esc(e.tipo || "error") + '</span></td>' +
+        '<td><div class="er-msg">' + esc(e.mensaje || "") + '</div>' + (e.detalle ? '<div class="er-det">' + esc(e.detalle) + '</div>' : "") + (e.ua ? '<div class="er-det">' + esc(e.ua) + '</div>' : "") + '</td>' +
+        '<td>' + esc(e.version || "-") + '</td>' +
+        '<td class="num"><div class="er-acts">' +
+          (nuevo ? '<button class="btn btn-secondary btn-sm" data-act="ok" data-id="' + esc(e.id) + '">Revisado</button>' : "") +
+          '<button class="btn btn-secondary btn-sm" data-act="del" data-id="' + esc(e.id) + '">Borrar</button></div></td></tr>';
+    }).join("");
+    $e("er-mas").style.display = lista.length > limite ? "inline-block" : "none";
+  }
+
+  // ---------- Acciones ----------
+  async function marcar(id) {
+    try {
+      await db.collection("erroresApp").doc(id).update({ revisado: true, revisadoEn: new Date().toISOString() });
+      LISTA.forEach(function (e) { if (e.id === id) e.revisado = true; });
+      pintarBadge(); pintar();
+    } catch (e) { console.error(e); showToast("No se pudo marcar como revisado", "error"); }
+  }
+  async function borrar(id) {
+    if (!confirm("¿Borrar este error?")) return;
+    try {
+      await db.collection("erroresApp").doc(id).delete();
+      LISTA = LISTA.filter(function (e) { return e.id !== id; });
+      pintarBadge(); pintar();
+    } catch (e) { console.error(e); showToast("No se pudo borrar", "error"); }
+  }
+  async function marcarTodo() {
+    var pend = LISTA.filter(function (e) { return e.revisado !== true; });
+    if (!pend.length) return showToast("No hay errores sin revisar", "success");
+    if (!confirm("¿Marcar " + pend.length + " error(es) como revisados?")) return;
+    try {
+      for (var i = 0; i < pend.length; i += 400) {
+        var lote = db.batch();
+        pend.slice(i, i + 400).forEach(function (e) { lote.update(db.collection("erroresApp").doc(e.id), { revisado: true, revisadoEn: new Date().toISOString() }); });
+        await lote.commit();
+      }
+      pend.forEach(function (e) { e.revisado = true; });
+      pintarBadge(); pintar();
+      showToast("Todo marcado como revisado", "success");
+    } catch (e) { console.error(e); showToast("No se pudo marcar todo", "error"); }
+  }
+
+  // ---------- Conexion con funciones existentes (sin modificarlas) ----------
+  var _switch = switchAdminView;
+  switchAdminView = function (name) {
+    _switch(name);
+    if (name === "errores") cargar(false);
+  };
+  var _abrir = abrirPanel;
+  abrirPanel = function (email) {
+    _abrir(email);
+    setTimeout(function () { cargar(true); }, 1500);
+    if (!timer) timer = setInterval(function () { if (currentAdmin) cargar(true); }, 60000);   // revisa solo cada minuto y actualiza el numero rojo
+  };
+})();
+</script>
 </body>
 </html>
