@@ -7103,6 +7103,10 @@ document.addEventListener("DOMContentLoaded", function () {
             <input type="text" id="edp-sizes" class="form-input" maxlength="80" autocomplete="off">
           </div>
           <div class="form-group">
+            <label>Venta por peso o medida:</label>
+            <select id="edp-unidad-venta" class="form-select"></select>
+          </div>
+          <div class="form-group">
             <label>Código de barras / código interno:</label>
             <div class="np-barcode-row">
               <input type="text" id="edp-barcode" class="form-input" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe o escanea el código">
@@ -12988,6 +12992,63 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         }, 3200);
       }
 
+      // ============================================================
+      // AVISO DE PRODUCTO GUARDADO / ACTUALIZADO (ventanita)
+      // Verde = quedó bien (se cierra sola). Roja = quedó mal (se queda
+      // hasta que se toque "Entendido"). Usa los mismos estilos de modal.
+      // ============================================================
+      function rsGuardarProductoOk() {
+        try { return saveState() !== false; } catch (e) { console.error("Error al guardar:", e); return false; }
+      }
+
+      function rsAvisoProducto(ok, titulo, detalle) {
+        try {
+          const previo = document.getElementById("rs-aviso-producto");
+          if (previo) { if (previo._rsTimer) clearTimeout(previo._rsTimer); previo.remove(); }
+          const ov = document.createElement("div");
+          ov.id = "rs-aviso-producto";
+          ov.className = "modal-overlay";
+          ov.style.display = "flex";
+          ov.setAttribute("role", ok ? "status" : "alertdialog");
+          const box = document.createElement("div");
+          box.className = "modal-box";
+          box.style.maxWidth = "380px";
+          const head = document.createElement("div");
+          head.className = "modal-header";
+          head.style.setProperty("background", ok ? "#059669" : "#dc2626", "important");
+          const tit = document.createElement("strong");
+          tit.style.fontSize = "14px";
+          tit.textContent = (ok ? "✅ " : "⚠️ ") + titulo;
+          head.appendChild(tit);
+          const body = document.createElement("div");
+          body.className = "modal-body";
+          body.style.textAlign = "center";
+          const msg = document.createElement("p");
+          msg.style.cssText = "margin: 4px 0 14px; font-size: 14px; line-height: 1.45;";
+          msg.textContent = detalle || "";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-primary";
+          btn.textContent = ok ? "Aceptar" : "Entendido";
+          const cerrar = function () {
+            if (ov._rsTimer) clearTimeout(ov._rsTimer);
+            ov.remove();
+          };
+          btn.onclick = cerrar;
+          ov.addEventListener("click", function (ev) { if (ev.target === ov) cerrar(); });
+          body.appendChild(msg);
+          body.appendChild(btn);
+          box.appendChild(head);
+          box.appendChild(body);
+          ov.appendChild(box);
+          document.body.appendChild(ov);
+          if (ok) ov._rsTimer = setTimeout(cerrar, 2600);
+        } catch (e) {
+          console.error("Aviso de producto:", e);
+          try { alert((ok ? "✅ " : "⚠️ ") + titulo + (detalle ? "\n" + detalle : "")); } catch (e2) {}
+        }
+      }
+
       // MEJORA 1: Función mejorada para mostrar mensajes con badge visual distintivo
       function showToastWithBadge(message, type) {
         const container = document.getElementById("toast-container");
@@ -15095,7 +15156,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         const totalUsdEl = document.getElementById("cart-total-usd-txt");
         const totalBsEl = document.getElementById("cart-total-bs-txt");
 
-        const totalItems = state.cart.reduce((sum, i) => sum + ((i.unidadVenta && window.RS && typeof window.RS.esUnidadFraccionable === "function" && window.RS.esUnidadFraccionable(i.unidadVenta)) ? 1 : i.quantity), 0);
+        const totalItems = state.cart.reduce((sum, i) => sum + ((i.unidadVenta && window.RS && typeof window.RS.esUnidadFraccionable === "function" && window.RS.esUnidadFraccionable(i.unidadVenta)) || !Number.isInteger(i.quantity) ? 1 : i.quantity), 0);
 
         if (badge) {
           badge.textContent = totalItems;
@@ -15170,13 +15231,13 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
                 </div>
                 <div class="cv2-qty">
                   <button class="btn-icon-box" style="width: 26px; height: 26px; padding: 2px; font-size: 14px;" onclick="window.RS.changeCartQty('${item.id}', -1)">−</button>
-                  <strong style="font-size: 13px; min-width: 24px; text-align: center; font-weight: 700;">${item.quantity}</strong>
+                  <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Cantidad" value="${window.RS.formatearCantidadFraccion(item.quantity)}" onfocus="this.select()" oninput="window.RS.onCartQtyInputNormal('${item.id}', this)" onchange="window.RS.onCartQtyCommitNormal('${item.id}', this)" onkeydown="if (event.key === 'Enter') { this.blur(); }" style="width: 46px; height: 26px; padding: 0 2px; box-sizing: border-box; text-align: center; font-size: 13px; font-weight: 700; font-family: inherit; color: inherit; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; outline: none;">
                   <button class="btn-icon-box" style="width: 26px; height: 26px; padding: 2px; font-size: 14px;" onclick="window.RS.changeCartQty('${item.id}', 1)">+</button>
                 </div>
               </div>
               <div class="cv2-item-prices">
-                <strong>${formatUSD(itemTotal)}</strong>
-                <span>${formatBS(itemTotalBs)}</span>
+                <strong id="cart-item-total-${item.id}">${formatUSD(itemTotal)}</strong>
+                <span id="cart-item-total-bs-${item.id}">${formatBS(itemTotalBs)}</span>
               </div>
             </div>
           `;
@@ -17027,6 +17088,63 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
         },
 
         // ============================================================
+        // NUEVO: cantidad táctil con decimales (ej. 0,5) en CUALQUIER producto del pedido.
+        // Productos con empaque (cajas): solo se aceptan cantidades que resulten en unidades enteras.
+        // ============================================================
+        validarCantidadPedido: function (inCart, product, qty) {
+          const R = window.RS;
+          if (!product) return { qty: qty, aviso: "" };
+          if (rsProductoTieneEmpaque(product)) {
+            const n = rsNumeroUnidadesEmpaque(product);
+            const unidades = rsItemPorUnidad(inCart) ? qty : qty * n;
+            if (Math.abs(unidades - Math.round(unidades)) > 1e-6) {
+              return { qty: null, aviso: "Este producto se vende por unidades enteras: usa una cantidad que no deje unidades partidas." };
+            }
+          }
+          const max = rsMaxCantidadItem(inCart, product);
+          if (qty > max + 1e-9) {
+            return { qty: R.redondearCantidadFraccion(max), aviso: `Solo hay ${R.formatearCantidadFraccion(max)} disponibles en stock.` };
+          }
+          return { qty: qty, aviso: "" };
+        },
+
+        onCartQtyInputNormal: function (prodId, el) {
+          const inCart = state.cart.find(i => i.id === prodId);
+          if (!inCart || !el) return;
+          let limpio = el.value.replace(/[^0-9.,]/g, "");
+          const m = limpio.match(/^(\d*)([.,]?)(\d*)$/);
+          if (m && m[3].length > 3) limpio = m[1] + m[2] + m[3].slice(0, 3);   // máx. 3 decimales
+          if (limpio !== el.value) el.value = limpio;
+
+          const q = window.RS.parseCantidadFraccion(limpio);
+          if (isNaN(q) || q <= 0) return;   // el usuario sigue escribiendo (ej. "0,")
+
+          const product = state.products.find(p => p.id === prodId);
+          const v = window.RS.validarCantidadPedido(inCart, product, window.RS.redondearCantidadFraccion(q));
+          if (v.qty === null) return;       // se avisa al salir del campo
+          if (v.aviso) showToast(v.aviso, "error");
+          if (!(v.qty > 0)) return;
+          if (v.qty !== window.RS.redondearCantidadFraccion(q)) el.value = window.RS.formatearCantidadFraccion(v.qty);
+          inCart.quantity = v.qty;
+          updateCartUI(true);
+        },
+
+        onCartQtyCommitNormal: function (prodId, el) {
+          const inCart = state.cart.find(i => i.id === prodId);
+          if (!inCart || !el) return;
+          const q = window.RS.parseCantidadFraccion(el.value);
+          if (isNaN(q) || q <= 0) {
+            showToast("Ingresa una cantidad válida, mayor a 0.", "error");
+          } else {
+            const v = window.RS.validarCantidadPedido(inCart, state.products.find(p => p.id === prodId), window.RS.redondearCantidadFraccion(q));
+            if (v.qty === null) showToast(v.aviso, "error");
+          }
+          el.value = window.RS.formatearCantidadFraccion(inCart.quantity);
+          // Si la línea tiene promoción por volumen, se redibuja para actualizar su etiqueta
+          if (inCart.ofertaVol || rsVolOfertasActivas(inCart.id).length) updateCartUI();
+        },
+
+        // ============================================================
         // NUEVO: "Cobrar Completo" (CxC) / "Liquidar Completo" (CxP)
         // Rellena el campo Monto $ con el saldo pendiente exacto.
         // ============================================================
@@ -17314,7 +17432,7 @@ ${det}
           if (!inCart) return;
 
           const product = state.products.find(p => p.id === prodId);
-          const newQty = inCart.quantity + delta;
+          const newQty = Math.round((inCart.quantity + delta) * 1000) / 1000;
 
           if (newQty <= 0) {
             state.cart = state.cart.filter(i => i.id !== prodId);
@@ -17724,6 +17842,15 @@ ${det}
           $("edp-name").value = p.name || "";
           $("edp-sizes").value = p.sizes || "";
           $("edp-barcode").value = p.barcode || "";
+          const selUV = $("edp-unidad-venta");
+          selUV.innerHTML = UNIDADES_VENTA.map(u => `<option value="${u.value}">${u.label}</option>`).join("");
+          const uvActual = p.unidadVenta || "Unidad";
+          if (!UNIDADES_VENTA.some(u => u.value === uvActual)) {
+            const oUV = document.createElement("option");
+            oUV.value = uvActual; oUV.textContent = uvActual;
+            selUV.appendChild(oUV);
+          }
+          selUV.value = uvActual;
           window.RS._edpImp = (p.impuesto === "exento") ? "exento" : "gravado";
           $("edp-impuesto").value = window.RS._edpImp;
           $("edp-costo").value = (p.cost > 0) ? Number(p.cost).toFixed(2) : "";
@@ -17789,24 +17916,40 @@ ${det}
             return;
           }
 
-          p.name = nombre;
-          p.category = $("edp-category").value || p.category;
-          p.sizes = String(rsSanearTexto($("edp-sizes").value.trim()) || "");
-          if (barcode) p.barcode = barcode; else delete p.barcode;
-          p.impuesto = $("edp-impuesto").value === "exento" ? "exento" : "gravado";
-          p.cost = costo;
-          p.price = rsRound2(contado);
-          p.priceCredito = rsRound2(credito);
+          const prevP = Object.assign({}, p);
+          let okEdp = false;
+          try {
+            p.name = nombre;
+            p.category = $("edp-category").value || p.category;
+            p.sizes = String(rsSanearTexto($("edp-sizes").value.trim()) || "");
+            if (barcode) p.barcode = barcode; else delete p.barcode;
+            p.impuesto = $("edp-impuesto").value === "exento" ? "exento" : "gravado";
+            p.cost = costo;
+            p.price = rsRound2(contado);
+            p.priceCredito = rsRound2(credito);
+            p.unidadVenta = $("edp-unidad-venta").value || "Unidad";
 
-          state.cart.forEach(function (i) { if (i.id === p.id) { i.name = p.name; i.barcode = p.barcode || ""; if (i.impuesto) i.impuesto = p.impuesto; } });
-          if (Array.isArray(state.ofertasVol)) state.ofertasVol.forEach(function (o) { if (o && o.productId === p.id) o.productName = p.name; });
+            state.cart.forEach(function (i) { if (i.id === p.id) { i.name = p.name; i.barcode = p.barcode || ""; if (i.impuesto) i.impuesto = p.impuesto; } });
+            if (Array.isArray(state.ofertasVol)) state.ofertasVol.forEach(function (o) { if (o && o.productId === p.id) o.productName = p.name; });
 
-          saveState();
+            okEdp = rsGuardarProductoOk();
+          } catch (errEdp) {
+            console.error("Error al actualizar el producto:", errEdp);
+            okEdp = false;
+          }
+          if (!okEdp) {
+            // No se pudo guardar: se restauran los datos anteriores y el modal queda abierto para reintentar
+            Object.keys(p).forEach(function (k) { if (!(k in prevP)) delete p[k]; });
+            Object.assign(p, prevP);
+            rsAvisoProducto(false, "El producto se actualizó mal", `"${prevP.name}" NO se pudo actualizar; se mantienen los datos anteriores. Inténtalo de nuevo.`);
+            return;
+          }
           renderInventory();
           renderCatalog();
           updateCartUI();
           window.RS.edpCerrar();
           showToast(`"${p.name}" actualizado.`, "success");
+          rsAvisoProducto(true, "Producto actualizado correctamente", `"${p.name}" se actualizó bien.`);
         },
 
         // Abre el modal de reabastecimiento rápido para un producto puntual
@@ -17995,15 +18138,23 @@ ${det}
             return;
           }
 
+          const prevMargen = { cost: product.cost, price: product.price, priceCredito: product.priceCredito };
           product.cost = costo;
           product.price = rsPrecioDesdeCosto(costo, margenContado, product.impuesto);
           product.priceCredito = rsPrecioDesdeCosto(costo, margenCredito, product.impuesto);
 
-          saveState();
+          if (!rsGuardarProductoOk()) {
+            product.cost = prevMargen.cost;
+            product.price = prevMargen.price;
+            product.priceCredito = prevMargen.priceCredito;
+            rsAvisoProducto(false, "El producto se actualizó mal", `Los precios de "${product.name}" NO se pudieron guardar; se mantienen los anteriores. Inténtalo de nuevo.`);
+            return;
+          }
           renderInventory();
           renderCatalog();
           document.getElementById("modal-price-margin").style.display = "none";
           showToast(`Precios de "${product.name}" actualizados: Contado ${formatUSD(product.price)} / Crédito ${formatUSD(product.priceCredito)}.`, "success");
+          rsAvisoProducto(true, "Producto actualizado correctamente", `Los precios de "${product.name}" se actualizaron bien.`);
         },
 
         // ============================================================
@@ -18087,15 +18238,23 @@ ${det}
             return;
           }
 
+          const prevPrecios = { cost: product.cost, price: product.price, priceCredito: product.priceCredito };
           product.cost = costo;
           product.price = Math.round(precioContado * 100) / 100;
           product.priceCredito = Math.round(precioCredito * 100) / 100;
 
-          saveState();
+          if (!rsGuardarProductoOk()) {
+            product.cost = prevPrecios.cost;
+            product.price = prevPrecios.price;
+            product.priceCredito = prevPrecios.priceCredito;
+            rsAvisoProducto(false, "El producto se actualizó mal", `Los precios de "${product.name}" NO se pudieron guardar; se mantienen los anteriores. Inténtalo de nuevo.`);
+            return;
+          }
           renderInventory();
           renderCatalog();
           document.getElementById("modal-update-price").style.display = "none";
           showToast(`Precios de "${product.name}" actualizados: Contado ${formatUSD(product.price)} / Crédito ${formatUSD(product.priceCredito)}.`, "success");
+          rsAvisoProducto(true, "Producto actualizado correctamente", `Los precios de "${product.name}" se actualizaron bien.`);
         },
 
         // ============================================================
@@ -22321,6 +22480,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         document.getElementById("form-new-product").onsubmit = function (e) {
           e.preventDefault();
 
+          let rsNPRef = null;
           try {
             const nameEl = document.getElementById("np-name");
             const priceEl = document.getElementById("np-price");
@@ -22406,8 +22566,15 @@ ${state.config.name || 'RS Moda & Estilo'}
             };
 
             // Guardar de verdad en el estado y en localStorage
+            rsNPRef = newP;
             state.products.push(newP);
-            saveState();
+            if (!rsGuardarProductoOk()) {
+              // No se pudo guardar: se deshace en pantalla para que no parezca guardado
+              const iNP = state.products.indexOf(newP);
+              if (iNP !== -1) state.products.splice(iNP, 1);
+              rsAvisoProducto(false, "El producto se guardó mal", `"${newP.name}" NO quedó guardado. Revisa el espacio de almacenamiento e inténtalo de nuevo.`);
+              return;
+            }
 
             // Refrescar catálogo e inventario para reflejar el nuevo producto
             renderCatalog();
@@ -22427,10 +22594,14 @@ ${state.config.name || 'RS Moda & Estilo'}
 
             // Confirmación clara de que se guardó exitosamente
             showToast(`Prenda "${newP.name}" guardada correctamente en el inventario.`, "success");
-            alert("Guardado correctamente");
+            rsAvisoProducto(true, "Producto guardado correctamente", `"${newP.name}" se guardó bien en el inventario.`);
           } catch (err) {
             console.error("Error al guardar la prenda:", err);
-            alert("Ocurrió un error al guardar la prenda. Revisa los datos e intenta de nuevo.");
+            if (rsNPRef && state.products.indexOf(rsNPRef) !== -1) {
+              rsAvisoProducto(true, "Producto guardado", `"${rsNPRef.name}" sí se guardó, pero la pantalla no se actualizó bien. Recarga la página para verlo.`);
+            } else {
+              rsAvisoProducto(false, "El producto se guardó mal", "Ocurrió un error al guardar el producto. Revisa los datos e inténtalo de nuevo.");
+            }
           }
         };
 
@@ -26875,12 +27046,8 @@ function rsAsegurarIdb(uid) {
 function rsEscribirClaveNube(uid, k, v) {
   var real = "u_" + uid + "__" + k, texto = String(v);
   if (rsIdb && texto.length >= RS_GRANDE) {
-    // FIX_INVENTARIO: localStorage.removeItem() está interceptado y, si la clave ya está en RS_MEM, la borra de
-    // RS_MEM y marca su borrado en IndexedDB. Antes se llamaba DESPUÉS de guardar el dato grande (inventario con
-    // fotos, p. ej.), así que el inventario recién descargado de la nube se borraba y la app arrancaba vacía.
-    // Ahora se quita primero la copia vieja de localStorage y recién después se guarda el dato nuevo.
-    try { localStorage.removeItem(real); } catch (e) {}
     RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
+    try { localStorage.removeItem(real); } catch (e) {}
     return;
   }
   if (RS_MEM.has(real)) { RS_MEM.delete(real); rsIdbPend.set(real, null); rsIdbProgramar(); }
@@ -27477,30 +27644,11 @@ async function rsHandleRegister(event) {
 
 function rsHandleLogout() {
   if (MODO_DESARROLLO || !rsAuth) { location.reload(); return; } // sin sesión real en modo desarrollo
-  if (!confirm("¿Deseas cerrar sesión?")) return;
-  // FIX_LOGOUT: antes se cerraba la sesión sin esperar la subida pendiente (hay 1,5 s de espera antes de
-  // subir y la subida tarda unos segundos). Al recargar se cortaba y el producto nunca llegaba a la nube.
-  var uid = window.__RS_UID;
-  var cerrar = function () {
+  if (confirm("¿Deseas cerrar sesión?")) {
     rsAuth.signOut().then(function () {
       location.reload(); // recarga limpia: evita mezclar el estado de dos sesiones distintas
-    }, function () { location.reload(); });
-  };
-  var hayPendiente = !!(uid && rsHayPendiente(uid));
-  if (!hayPendiente) { cerrar(); return; }
-  if (!rsEstaOnline()) {
-    if (!confirm("Hay cambios que todavía no se subieron a la nube (sin internet). Quedarán guardados en este equipo y se subirán la próxima vez que entres aquí con internet.\n\nSi cierras sesión ahora, NO aparecerán en tus otros equipos todavía. ¿Cerrar sesión de todas formas?")) return;
-    cerrar(); return;
+    });
   }
-  try { clearTimeout(rsSyncTimer); } catch (e) {}
-  rsAvisoRed("Guardando tus cambios en la nube antes de salir…", "success", 8000);
-  Promise.race([
-    Promise.resolve().then(function () { return rsSyncToCloud(); }),
-    new Promise(function (r) { setTimeout(r, 15000); })
-  ]).catch(function () { /* se revisa abajo */ }).then(function () {
-    if (rsHayPendiente(uid) && !confirm("No se pudo confirmar que tus últimos cambios se subieron a la nube. Quedan guardados en este equipo.\n\n¿Cerrar sesión de todas formas?")) return;
-    cerrar();
-  });
 }
 
 
@@ -28472,26 +28620,8 @@ rsAuth.onAuthStateChanged(async function (user) {
       rsMostrarOffline(false);
       if (window.__rsAvisoSync) { window.__rsAvisoSync = false; rsAvisoRed("Datos sincronizados con la nube", "success"); }
       if (conflicto) {
-        // FIX_SYNC_MEMORIA: se guarda lo fusionado SIN pisar cambios hechos en este equipo mientras se subía,
-        // y luego se refresca la memoria de la app. Antes solo cambiaba el almacenamiento: la pantalla seguía
-        // con la lista vieja y el siguiente guardado borraba de la nube lo que había agregado el otro equipo.
-        Object.keys(final).forEach(function (k) {
-          if (final[k] === snapshot[k] || final[k] === undefined) return;
-          var actual = null;
-          try { actual = localStorage.getItem(k); } catch (e) { actual = null; }
-          var valor = final[k];
-          if (actual !== null && actual !== snapshot[k]) {   // hubo un guardado nuevo durante la subida
-            var o = {}, l = {}; o[k] = final[k]; l[k] = actual;
-            valor = mezclarSnapshots(o, l)[k];
-          }
-          rsEscribirClaveNube(dueno, k, valor);   // SYNC_FIX
-        });
-        if (window.__rsMulti && typeof window.__rsMulti.recargar === "function") {
-          try { window.__rsMulti.recargar(); toast("🔄 Datos actualizados desde otro dispositivo"); }
-          catch (eR) { console.warn("RS sync: no se pudo refrescar la pantalla:", eR); avisoCambiosAjenos(); }
-        } else {
-          avisoCambiosAjenos();
-        }
+        Object.keys(final).forEach(function (k) { if (final[k] !== snapshot[k]) rsEscribirClaveNube(dueno, k, final[k]); });   // SYNC_FIX
+        avisoCambiosAjenos();
       }
     } catch (err) {
       console.error("RS sync: error al GUARDAR en Firestore (users/" + dueno + "/appData/backup) [" + (err && err.code ? err.code : "error") + "]:", err);
