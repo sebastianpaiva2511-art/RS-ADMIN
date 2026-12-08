@@ -26921,7 +26921,7 @@ function rsReintentarSync() {
       try {
         if (window.__rsDiagInicio && window.__rsDiagInicio.length > 4) {
           clearInterval(t);
-          alert("PRUEBA v2 - mandale esta captura a Claude:\n\n" + window.__rsDiagInicio.join("\n"));
+          alert("PRUEBA v3 - mandale esta captura a Claude:\n\n" + window.__rsDiagInicio.join("\n"));
         }
       } catch (e) {}
     }, 2000);
@@ -27098,8 +27098,11 @@ function rsEscribirClaveNube(uid, k, v) {
   if (rsNubeVaciaPisaLocal(uid, k, v)) return;
   var real = "u_" + uid + "__" + k, texto = String(v);
   if (rsIdb && texto.length >= RS_GRANDE) {
-    RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
+    // CORRECCION DEL BORRADO: primero se quita la copia vieja de localStorage y DESPUES se guarda la nueva.
+    // Antes se hacia al reves y localStorage.removeItem (que tambien limpia la memoria y el almacenamiento
+    // ampliado) borraba el inventario recien recibido de la nube.
     try { localStorage.removeItem(real); } catch (e) {}
+    RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
     return;
   }
   if (RS_MEM.has(real)) { RS_MEM.delete(real); rsIdbPend.set(real, null); rsIdbProgramar(); }
@@ -27467,7 +27470,7 @@ async function rsSyncToCloud() {
 async function rsHydrateFromCloud(uid) {
   if (!rsUsuarioValido(uid)) { console.error("RS sync: no se cargan datos de la nube: la sesión no coincide con el usuario", uid); return; }
   const rsIdbEstado = await rsAsegurarIdb(uid);   // SYNC_FIX: primero el almacenamiento ampliado, luego la nube encima
-  var rsD = ["INICIO (v2)", "Almacenamiento ampliado: " + rsIdbEstado,
+  var rsD = ["INICIO (v3)", "Almacenamiento ampliado: " + rsIdbEstado,
     "En este telefono ANTES de la nube -> productos: " + rsDiagLocal(uid, "rs_clothes_products_v2") + ", ventas: " + rsDiagLocal(uid, "rs_clothes_sales_v2"),
     "Cambios pendientes de subir: " + (rsHayPendiente(uid) ? "SI" : "no")];
   window.__rsDiagInicio = rsD;
