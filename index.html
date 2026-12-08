@@ -84,23 +84,27 @@
   })();
   </script>
   <!-- INDES_SEGURIDAD: política de contenido (CSP), referrer y anti-iframe. -->
-  <!-- PRUEBA: CSP desactivada temporalmente. Para reactivar, quita este comentario.
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ve.dolarapi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: about: https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-  -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <!-- PRUEBA: anti-iframe desactivado temporalmente. Para reactivar, quita este comentario.
+  <script>
+  /* SEGURIDAD: escapa texto antes de meterlo en HTML (anti-XSS). Global y sin dependencias. */
+  window.rsHtmlSeguro = function (t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  </script>
   <script>
   /* Anti-clickjacking: GitHub Pages no permite el encabezado frame-ancestors, así que si la página
      se abre dentro de un iframe ajeno, se oculta y se intenta salir al nivel superior. */
   try { if (window.top !== window.self) { document.documentElement.style.display = "none"; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = "none"; }
   </script>
-  -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO / COMPARTIR: es un sistema privado con inicio de sesión, por eso no se indexa en buscadores -->
   <meta name="description" content="Indes: sistema de gestión para comercios. Punto de venta, inventario, cuentas por cobrar y por pagar, gastos y reportes desde tu celular o PC.">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="author" content="Indes">
   <meta name="theme-color" content="#0052ff">
   <link rel="manifest" href="manifest.json">
@@ -6801,7 +6805,7 @@ document.addEventListener("DOMContentLoaded", function () {
           </div>
           <div class="form-group">
             <label>Cantidad de mercancía que llegó:</label>
-            <input type="number" min="1" step="1" id="restock-qty-input-modal" class="form-input" placeholder="Ej: 20" style="font-size: 20px; font-weight: 900; text-align: center; color: #059669;">
+            <input type="text" inputmode="decimal" autocomplete="off" id="restock-qty-input-modal" class="form-input" placeholder="Ej: 20 o 0.5" style="font-size: 20px; font-weight: 900; text-align: center; color: #059669;">
           </div>
           <div class="form-group">
             <label>Costo unitario de esta compra ($ USD):</label>
@@ -6870,7 +6874,7 @@ document.addEventListener("DOMContentLoaded", function () {
           </div>
           <div class="form-group">
             <label>Cantidad a descontar del inventario:</label>
-            <input type="number" min="1" step="1" id="descontar-qty-input" class="form-input" placeholder="Ej: 2" style="font-size: 20px; font-weight: 900; text-align: center; color: #b45309;">
+            <input type="text" inputmode="decimal" autocomplete="off" id="descontar-qty-input" class="form-input" placeholder="Ej: 2 o 0.5" style="font-size: 20px; font-weight: 900; text-align: center; color: #b45309;">
           </div>
           <p id="descontar-warning-txt" style="font-size: 10px; color: #94a3b8;">Esto solo descuenta unidades del stock; la prenda seguirá existiendo en el inventario.</p>
         </div>
@@ -6909,7 +6913,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div class="form-group">
               <label>Cantidad que ingresa:</label>
-              <input type="number" min="1" step="1" id="ingreso-qty" class="form-input" placeholder="Ej: 20" style="font-weight: 800; color: #059669;">
+              <input type="text" inputmode="decimal" autocomplete="off" id="ingreso-qty" class="form-input" placeholder="Ej: 20 o 0.5" style="font-weight: 800; color: #059669;">
             </div>
             <div class="form-group">
               <label>Unidad / Presentación:</label>
@@ -6918,6 +6922,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 <option value="Media Docena">Media Docena</option>
                 <option value="Docena">Docena</option>
                 <option value="Paquete">Paquete</option>
+                <option value="Kg">Kg (Kilogramo)</option>
+                <option value="g">g (Gramo)</option>
+                <option value="Lb">Lb (Libra)</option>
+                <option value="L">L (Litro)</option>
+                <option value="ml">ml (Mililitro)</option>
               </select>
             </div>
           </div>
@@ -7008,7 +7017,7 @@ document.addEventListener("DOMContentLoaded", function () {
           </div>
 
           <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 8px 10px; font-size: 11px; color: #64748b;">
-            Stock disponible actual: <strong id="salida-current-stock">—</strong> unidades
+            Stock disponible actual: <strong id="salida-current-stock">—</strong> <span id="salida-unit-label">unidades</span>
           </div>
 
           <div class="form-group">
@@ -7023,7 +7032,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           <div class="form-group">
             <label>Cantidad a descontar:</label>
-            <input type="number" min="1" step="1" id="salida-qty" class="form-input" placeholder="Ej: 2" style="font-weight: 800; color: #b45309;">
+            <input type="text" inputmode="decimal" autocomplete="off" id="salida-qty" class="form-input" placeholder="Ej: 2 o 0.5" style="font-weight: 800; color: #b45309;">
           </div>
 
           <div class="form-group">
@@ -8776,7 +8785,7 @@ document.addEventListener("DOMContentLoaded", function () {
         reader.onload = function (e) {
           let parsed;
           try {
-            parsed = JSON.parse(e.target.result);
+            parsed = JSON.parse(e.target.result, function (k, v) { return (k === "__proto__" || k === "constructor" || k === "prototype") ? undefined : v; });
           } catch (err) {
             alert("El archivo seleccionado no es una copia de seguridad válida (JSON inválido).");
             return;
@@ -9819,7 +9828,7 @@ ${rsCdCss(ancho, fs)}
         } else {
           tbody.innerHTML = gastosDia.map(g => `
             <tr>
-              <td><span class="stock-chip">${g.category}</span></td>
+              <td><span class="stock-chip">${rsHtmlSeguro(g.category)}</span></td>
               <td>${g.description || '-'}</td>
               <td>${formatFechaCorta(g.date)}</td>
               <td style="text-align: right; font-weight: 800; color: #9a3412;">${formatUSD(g.amount)}</td>
@@ -10528,7 +10537,7 @@ ${rsCdCss(ancho, fs)}
           showToast("✅ ¡Descarga exitosa! El archivo no incluye este botón.", "success");
         } catch (err) {
           console.error("Error al descargar el sistema:", err);
-          alert("No se pudo generar la descarga del sistema. Detalle técnico: " + err.message);
+          console.error(err); alert("No se pudo generar la descarga del sistema. Inténtalo de nuevo.");
         }
       }
 
@@ -10547,6 +10556,27 @@ ${rsCdCss(ancho, fs)}
       function rsRedondear(n, dec) {
         const f = Math.pow(10, dec);
         return Math.round((Number(n) + Number.EPSILON) * f) / f;
+      }
+
+      // NUEVO (Inventario): lee una cantidad escrita por el usuario aceptando coma o punto
+      // decimal ("0,5", "0.50", "1,75"). Devuelve NaN si no es un número válido.
+      function rsParseCantidadInv(v) {
+        let t = String(v == null ? "" : v).trim().replace(/\s+/g, "");
+        if (!t) return NaN;
+        const iComa = t.lastIndexOf(","), iPunto = t.lastIndexOf(".");
+        if (iComa !== -1 && iPunto !== -1) {
+          t = iComa > iPunto ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+        } else {
+          t = t.replace(",", ".");
+        }
+        if (!/^\d*\.?\d*$/.test(t) || t === ".") return NaN;
+        return rsRedondear(parseFloat(t), 3);
+      }
+
+      // NUEVO (Inventario): ícono del producto sin el emoji de vestido (los demás íconos se conservan)
+      function rsIconoInv(p) {
+        const ic = p && p.icon;
+        return (ic && ic !== "\uD83D\uDC57") ? ic + " " : "";
       }
 
       function rsCostoPromedioPonderado(stockActual, costoActual, qtyNueva, costoNuevo) {
@@ -10621,7 +10651,7 @@ ${rsCdCss(ancho, fs)}
         const sel = document.getElementById("ingreso-product-select");
         const product = sel ? state.products.find(p => p.id === sel.value) : null;
         const raw = document.getElementById("ingreso-costo-unitario").value;
-        const qty = parseFloat(document.getElementById("ingreso-qty").value) || 0;
+        const qty = (function (n) { return isNaN(n) ? 0 : n; })(rsParseCantidadInv(document.getElementById("ingreso-qty").value));
         let costoNuevo = parseFloat(raw);
         const hayCosto = !isNaN(costoNuevo) && costoNuevo >= 0;
         if (!product) {
@@ -10662,7 +10692,7 @@ ${rsCdCss(ancho, fs)}
       function rsInfoRestock() {
         const product = state.products.find(p => p.id === restockTargetId);
         if (!product) return null;
-        const qty = parseFloat(document.getElementById("restock-qty-input-modal").value) || 0;
+        const qty = (function (n) { return isNaN(n) ? 0 : n; })(rsParseCantidadInv(document.getElementById("restock-qty-input-modal").value));
         const raw = document.getElementById("restock-cost-input-modal").value;
         const stockActual = Number(product.stock) || 0;
         const costoActual = Number(product.cost) || 0;
@@ -11476,7 +11506,7 @@ ${rsCdCss(ancho, fs)}
           r = rsAplicarImportInventario(items, modo);
         } catch (err) {
           console.error("Error al importar el inventario:", err);
-          alert("Ocurrió un error durante la importación. Detalle técnico: " + err.message);
+          console.error(err); alert("Ocurrió un error durante la importación. Revisa que el archivo sea el correcto e inténtalo de nuevo.");
           return;
         }
         rsCerrarModalImport();
@@ -11999,7 +12029,7 @@ ${rsCdCss(ancho, fs)}
           modal.style.display = "flex";
           ctl.cargar(res.img, 0);
         }).catch(function (err) {
-          alert((err && err.message) || "No se pudo leer la imagen. Prueba con otro archivo.");
+          console.error(err); alert("No se pudo leer la imagen. Prueba con otro archivo.");
           rsCerrarModalLogoCrop();
         });
       }
@@ -12066,7 +12096,7 @@ ${rsCdCss(ancho, fs)}
           modal.style.display = "flex";
           ctl.cargar(res.img, 1);
         }).catch(function (err) {
-          showToast((err && err.message) || "No se pudo leer la imagen.", "error");
+          console.error(err); showToast("No se pudo leer la imagen.", "error");
           rsCerrarRecorteFoto();
         });
         return true;
@@ -12122,7 +12152,7 @@ ${rsCdCss(ancho, fs)}
         const itemsHtml = (rsVentaTienePromo(sale) ? rsPromoBannerTexto("9pt") : "") + sale.items.map(it => `
           <div style="padding: 2px 0;">
             <div style="display: flex; justify-content: space-between;">
-              <span>${it.quantity} x ${it.name}</span>
+              <span>${it.quantity} x ${rsHtmlSeguro(it.name)}</span>
               <span>${formatUSD(it.price * it.quantity)}</span>
             </div>
             ${rsPromoBadgeTexto(it, "9pt")}
@@ -12289,7 +12319,7 @@ ${rsCdCss(ancho, fs)}
         const filasHtml = (sale.items || []).map(it => `
           <tr>
             <td class="col-cant">${it.quantity}</td>
-            <td class="col-desc">${it.name}${rsPromoBadgeTexto(it, fsPromo)}</td>
+            <td class="col-desc">${rsHtmlSeguro(it.name)}${rsPromoBadgeTexto(it, fsPromo)}</td>
             <td class="col-sku">${it.barcode || it.sku || "-"}</td>
             <td class="col-precio">${convertirYFormatear(it.price)}</td>
             <td class="col-total">${convertirYFormatear(it.price * it.quantity)}</td>
@@ -12460,7 +12490,7 @@ ${rsCdCss(ancho, fs)}
 
         dropdown.innerHTML = filtered.map(p => `
           <div class="searchable-dropdown-item" data-product-id="${p.id}">
-            <span>${p.icon || '👗'} ${p.name}</span>
+            <span>${rsIconoInv(p)}${rsHtmlSeguro(p.name)}</span>
             <span style="color: #64748b; font-size: 10px; white-space: nowrap;">Stock: ${p.stock}</span>
           </div>
         `).join("");
@@ -12474,7 +12504,7 @@ ${rsCdCss(ancho, fs)}
         if (!product || !hiddenInput || !searchInput) return;
 
         hiddenInput.value = product.id;
-        searchInput.value = `${product.icon || '👗'} ${product.name} (Stock: ${product.stock})`;
+        searchInput.value = `${rsIconoInv(product)}${product.name} (Stock: ${product.stock})`;
         if (dropdown) dropdown.style.display = "none";
 
         document.getElementById("ingreso-unidad").value = product.presentation || "Unidad";
@@ -12504,7 +12534,7 @@ ${rsCdCss(ancho, fs)}
         const qty = info.qty;
         const costoUnit = parseFloat(document.getElementById("ingreso-costo-unitario").value) || 0;
 
-        document.getElementById("ingreso-costo-total").value = formatUSD(qty * costoUnit);
+        document.getElementById("ingreso-costo-total").value = formatUSD(rsRedondear(qty * costoUnit, 2));
 
         const margenContado = parseFloat(document.getElementById("ingreso-margen-contado").value);
         const margenCredito = parseFloat(document.getElementById("ingreso-margen-credito").value);
@@ -12561,8 +12591,8 @@ ${rsCdCss(ancho, fs)}
           return;
         }
 
-        const qty = parseInt(document.getElementById("ingreso-qty").value, 10);
-        if (!qty || qty <= 0) {
+        const qty = rsParseCantidadInv(document.getElementById("ingreso-qty").value);
+        if (isNaN(qty) || qty <= 0) {
           showToast("Ingresa una cantidad válida que ingresó al inventario.", "error");
           return;
         }
@@ -12577,7 +12607,7 @@ ${rsCdCss(ancho, fs)}
         // Costo promedio ponderado: se calcula ANTES de sumar el stock nuevo
         const infoProm = rsInfoPromedioIngreso();
         const costoAnterior = Number(product.cost) || 0;
-        product.stock += qty;
+        product.stock = rsRedondear((Number(product.stock) || 0) + qty, 3);
         if (infoProm.hayCosto) {
           const nuevoCosto = infoProm.usar ? rsRedondear(infoProm.promedio, 4) : infoProm.costoNuevo;
           product.cost = nuevoCosto;
@@ -12628,7 +12658,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
         dropdown.innerHTML = filtered.map(p => `
           <div class="searchable-dropdown-item" data-product-id="${p.id}">
-            <span>${p.icon || '👗'} ${p.name}</span>
+            <span>${rsIconoInv(p)}${rsHtmlSeguro(p.name)}</span>
             <span style="color: #64748b; font-size: 10px; white-space: nowrap;">Stock: ${p.stock}</span>
           </div>
         `).join("");
@@ -12642,9 +12672,11 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         if (!product || !hiddenInput || !searchInput) return;
 
         hiddenInput.value = product.id;
-        searchInput.value = `${product.icon || '👗'} ${product.name} (Stock: ${product.stock})`;
+        searchInput.value = `${rsIconoInv(product)}${product.name} (Stock: ${product.stock})`;
         if (dropdown) dropdown.style.display = "none";
         document.getElementById("salida-current-stock").textContent = product.stock;
+        const lblUnidadSalida = document.getElementById("salida-unit-label");
+        if (lblUnidadSalida) lblUnidadSalida.textContent = (product.presentation && product.presentation !== "Unidad") ? product.presentation : "unidades";
 
         const qtyInput = document.getElementById("salida-qty");
         if (qtyInput) qtyInput.max = product.stock;
@@ -12656,6 +12688,8 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         document.getElementById("salida-product-search").value = "";
         document.getElementById("salida-product-dropdown").style.display = "none";
         document.getElementById("salida-current-stock").textContent = "—";
+        const lblUnidadSalidaReset = document.getElementById("salida-unit-label");
+        if (lblUnidadSalidaReset) lblUnidadSalidaReset.textContent = "unidades";
         document.getElementById("salida-ubicacion").value = "Tienda Principal";
         document.getElementById("salida-qty").value = "";
         document.getElementById("salida-motivo").value = "Daño";
@@ -12673,13 +12707,13 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           return;
         }
 
-        const qty = parseInt(document.getElementById("salida-qty").value, 10);
-        if (!qty || qty <= 0) {
+        const qty = rsParseCantidadInv(document.getElementById("salida-qty").value);
+        if (isNaN(qty) || qty <= 0) {
           showToast("Ingresa una cantidad válida para descontar.", "error");
           return;
         }
 
-        if (qty > product.stock) {
+        if (qty > product.stock + 1e-9) {
           if (warning) {
             warning.textContent = `No puedes descontar ${qty} unidad(es); solo hay ${product.stock} en stock.`;
             warning.style.display = "block";
@@ -12702,10 +12736,10 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           "Obsequio / Cortesía": "Gasto por Obsequio / Cortesía"
         };
         const conceptoGasto = CONCEPTO_GASTO_SALIDA[motivo] || null;
-        const costoTotalSalida = Math.round((Number(product.cost) || 0) * qty * 100) / 100;
+        const costoTotalSalida = rsRedondear((Number(product.cost) || 0) * qty, 2);
 
-        // Siempre se descuenta el stock
-        product.stock -= qty;
+        // Siempre se descuenta el stock (redondeo limpio para evitar 0.5000000001)
+        product.stock = Math.max(0, rsRedondear((Number(product.stock) || 0) - qty, 3));
 
         let gastoRegistrado = false;
         if (conceptoGasto && costoTotalSalida > 0) {
@@ -13051,7 +13085,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
         dropdown.innerHTML = filtered.map(p => `
           <div class="searchable-dropdown-item" data-product-id="${p.id}">
-            <span>${p.icon || '👗'} ${p.name}</span>
+            <span>${p.icon || '👗'} ${rsHtmlSeguro(p.name)}</span>
             <span style="color: #64748b; font-size: 10px; white-space: nowrap;">Stock: ${p.stock}</span>
           </div>
         `).join("");
@@ -13164,7 +13198,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
         if (posible) {
           warningBox.style.display = "block";
-          warningBox.innerHTML = `⚠️ Ya existe un cliente similar: <strong>${posible.name}</strong> (${posible.cedula || 'sin cédula'}). ` +
+          warningBox.innerHTML = `⚠️ Ya existe un cliente similar: <strong>${rsHtmlSeguro(posible.name)}</strong> (${posible.cedula || 'sin cédula'}). ` +
             `<button type="button" id="nc-use-suggested" class="btn btn-help" style="padding: 2px 8px; font-size: 10px; margin-left: 6px;">Usar este cliente</button>`;
 
           document.getElementById("nc-use-suggested").onclick = function () {
@@ -13313,7 +13347,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         }
 
         select.innerHTML = `<option value="">-- Selecciona un cliente --</option>` +
-          state.clients.map(c => `<option value="${c.id}">${c.name}${c.cedula ? ' — ' + c.cedula : ''}</option>`).join("");
+          state.clients.map(c => `<option value="${c.id}">${rsHtmlSeguro(c.name)}${c.cedula ? ' — ' + c.cedula : ''}</option>`).join("");
       }
 
       // ============================================================
@@ -13346,7 +13380,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
         dropdown.innerHTML = filtered.slice(0, 15).map(c => `
           <div class="searchable-dropdown-item" data-client-id="${c.id}">
-            <span>🧑 ${c.name}</span>
+            <span>🧑 ${rsHtmlSeguro(c.name)}</span>
             <span style="color: #64748b; font-size: 10px; white-space: nowrap;">${c.cedula || c.phone || ''}</span>
           </div>
         `).join("");
@@ -13391,7 +13425,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           `<option value="">Cliente General (venta rápida)</option>` +
           `<option value="__search__">Buscar cliente</option>` +
           `<option value="__new__">+ Agregar cliente nuevo</option>` +
-          clientesFiltrados.map(c => `<option value="${c.id}">${c.name}${c.cedula ? ' — ' + c.cedula : ''}</option>`).join("");
+          clientesFiltrados.map(c => `<option value="${c.id}">${rsHtmlSeguro(c.name)}${c.cedula ? ' — ' + c.cedula : ''}</option>`).join("");
 
         // Conserva la selección previa si el cliente sigue presente en la lista filtrada.
         if (clientesFiltrados.some(c => c.id === valorPrevio) || valorPrevio === "" || valorPrevio === "__new__" || valorPrevio === "__search__") {
@@ -13586,7 +13620,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           // NUEVO: foto real de la prenda si fue adjuntada al crearla; si no, se
           // conserva el ícono/emoji como antes (100% compatible con productos viejos).
           const photoHtml = p.image
-            ? `<img src="${p.image}" alt="${p.name}" loading="lazy" decoding="async">`
+            ? `<img src="${p.image}" alt="${rsHtmlSeguro(p.name)}" loading="lazy" decoding="async">`
             : `<span class="prod-emoji">${p.icon || '👗'}</span>`;
           // NUEVO: si el producto tiene una unidad de venta
           // distinta de "Unidad" (peso, medida, botella, etc.), se muestra
@@ -13600,10 +13634,10 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
               <div>
                 <div class="prod-photo-box">${photoHtml}</div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                  <div class="prod-title" style="margin: 0;">${p.name}</div>
+                  <div class="prod-title" style="margin: 0;">${rsHtmlSeguro(p.name)}</div>
                   <span class="stock-chip ${p.stock <= 3 ? 'stock-low' : ''}">${isOut ? 'Agotado' : rsFormatearStockProducto(p) + ' en stock'}</span>
                 </div>
-                <div class="prod-sizes">${TEXTOS_NEGOCIO.detalle}: ${p.sizes}${unidadBadgeHtml}</div>
+                <div class="prod-sizes">${TEXTOS_NEGOCIO.detalle}: ${rsHtmlSeguro(p.sizes)}${unidadBadgeHtml}</div>
                 ${statsBadgeMargenNegativoBloque(p)}
               </div>
               <div style="margin-top: 10px; border-top: 1px solid #f1f5f9; padding-top: 6px;">
@@ -13687,13 +13721,13 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
                 <input type="checkbox" class="inv-row-checkbox" data-id="${p.id}" ${selectedInventoryIds.has(p.id) ? 'checked' : ''} onchange="window.RS.toggleInventorySelection('${p.id}', this.checked)">
               </td>
               <td>
-                <div style="font-weight: 700;">${p.icon || '👗'} ${p.name}</div>
+                <div style="font-weight: 700;">${rsIconoInv(p)}${rsHtmlSeguro(p.name)}</div>
                 ${rsBadgeImpuestoHtml(p)}
                 ${statsBadgeMargenNegativoBloque(p)}
                 ${p.barcode ? `<div style="font-size: 11px; color: #0052ff; background-color: #eff6ff; padding: 2px 6px; border-radius: 4px; margin-top: 2px; display: inline-block; font-weight: 600;">🔖 ${p.barcode}</div>` : ''}
               </td>
-              <td><span class="stock-chip">${p.category}</span></td>
-              <td>${p.sizes}</td>
+              <td><span class="stock-chip">${rsHtmlSeguro(p.category)}</span></td>
+              <td>${rsHtmlSeguro(p.sizes)}</td>
               <td>
                 <span class="stock-chip" style="background-color: #eff6ff; color: #1e3a8a;">${p.presentation || 'Unidad'}</span>
                 ${(p.unidadVenta && p.unidadVenta !== 'Unidad') ? `<span class="stock-chip" style="background-color:#f0fdf4; color:#166534; margin-top:3px; display:inline-block;">${p.unidadVenta}</span>` : ''}
@@ -13975,7 +14009,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
                 <span style="color: #059669;">${formatUSD((Number(it.price) || 0) * (Number(it.quantity) || 1))}</span>
               </div>
               <div style="color: #64748b; font-size: 10px; margin-top: 2px;">${it.date || cxc.date || ""}</div>
-              <div style="color: #475569; font-size: 10px; margin-top: 2px;">${(it.quantity || 1)} x ${it.name}</div>
+              <div style="color: #475569; font-size: 10px; margin-top: 2px;">${(it.quantity || 1)} x ${rsHtmlSeguro(it.name)}</div>
               ${rsLineaPromoItemHtml(it, 10, true)}
             </div>`).join("");
         })();
@@ -14004,7 +14038,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           const m = clienteMetricas(c);
           return `
             <tr>
-              <td><strong>${c.name}</strong></td>
+              <td><strong>${rsHtmlSeguro(c.name)}</strong></td>
               <td>${c.cedula || "—"}</td>
               <td>${c.phone || "—"}</td>
               <td>${c.email || "—"}</td>
@@ -14084,7 +14118,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           const m = proveedorMetricas(p);
           return `
             <tr>
-              <td><strong>${p.name}</strong></td>
+              <td><strong>${rsHtmlSeguro(p.name)}</strong></td>
               <td>${p.rif || "—"}</td>
               <td>${p.phone || "—"}</td>
               <td>${p.email || "—"}</td>
@@ -14130,7 +14164,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
             <div class="card" style="margin: 0; padding: 12px; border: 1px solid ${esActivo ? '#a7f3d0' : '#e2e8f0'};">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
                 <div>
-                  <strong style="font-size: 13px;">${u.name}</strong>
+                  <strong style="font-size: 13px;">${rsHtmlSeguro(u.name)}</strong>
                   <div><span class="stock-chip" style="background-color: #eff6ff; color: #1e3a8a;">${u.role}</span></div>
                 </div>
                 <button type="button" class="btn-icon-box" title="Eliminar Usuario" style="width: 30px; height: 30px; color: #e11d48;" onclick="window.RS.eliminarUsuario('${u.id}')">🗑️</button>
@@ -15419,7 +15453,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
             const idSeguro = String(item.id).replace(/'/g, "\\'");
             return `
               <div class="cv2-item">
-                <div class="cv2-item-name">${item.name}</div>
+                <div class="cv2-item-name">${rsHtmlSeguro(item.name)}</div>
                 <div class="cv2-item-meta">${formatUSD(item.ofertaVol ? item.ofertaVol.lista : item.price)} por ${item.unidadVenta}</div>
                 ${rsVolLineaPedido(item)}${rsLineaPreciosModo(item)}
                 <div style="display: flex; align-items: center; gap: 6px; margin-top: 8px;">
@@ -15441,7 +15475,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
             <div class="cv2-item">
               <div class="cv2-item-top">
                 <div class="cv2-item-main">
-                  <div class="cv2-item-name">${item.name}</div>
+                  <div class="cv2-item-name">${rsHtmlSeguro(item.name)}</div>
                   <div class="cv2-item-meta">
                     ${item.size ? `Talla: ${item.size} | ` : ''}
                     ${formatUSD(item.ofertaVol ? item.ofertaVol.lista : item.price)} ${rsNumeroUnidadesEmpaque(item) ? (rsItemPorUnidad(item) ? "por unidad" : "por " + ((ETIQUETAS_EMPAQUE[item.presentation] || ["caja"])[0])) : "c/u"}
@@ -16227,9 +16261,9 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
 
             return `<tr>
               <td>${iconoTipo} ${gasto.tipo}</td>
-              <td>${gasto.descripcion}</td>
+              <td>${rsHtmlSeguro(gasto.descripcion)}</td>
               <td>${gasto.fecha}</td>
-              <td>${gasto.metodo}</td>
+              <td>${rsHtmlSeguro(gasto.metodo)}</td>
               <td style="text-align: right; font-weight: 700; color: #e11d48;">${formatUSD(gasto.monto)}</td>
               <td style="text-align: right; font-weight: 700; color: #0052ff;">${formatBS(bsFila)}</td>
               <td style="text-align: center;">
@@ -16952,7 +16986,7 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
         renderCxpProviderExistingOptions: function () {
           const select = document.getElementById("cxp-provider-existing");
           if (!select) return;
-          const optionsHtml = state.providers.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+          const optionsHtml = state.providers.map(p => `<option value="${p.id}">${rsHtmlSeguro(p.name)}</option>`).join("");
           select.innerHTML = `<option value="">-- Seleccionar proveedor registrado --</option>${optionsHtml}`;
         },
 
@@ -17696,7 +17730,7 @@ ${det}
           const itemsList = document.getElementById("cxc-modal-items-list");
           itemsList.innerHTML = (cxc.items || []).map(it => `
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 0; border-bottom: 1px dashed #e2e8f0;">
-              <span>${it.quantity ? it.quantity + 'x ' : ''}${it.name}${it.date ? `<br/><span style="color: #94a3b8; font-size: 9px;">🕒 ${it.date}</span>` : ''}${rsLineaPromoItemHtml(it, 10, true)}</span>
+              <span>${it.quantity ? it.quantity + 'x ' : ''}${rsHtmlSeguro(it.name)}${it.date ? `<br/><span style="color: #94a3b8; font-size: 9px;">🕒 ${it.date}</span>` : ''}${rsLineaPromoItemHtml(it, 10, true)}</span>
               <strong>${formatUSD(it.price)}</strong>
             </div>
           `).join("") || '<p style="color: #94a3b8; font-size: 11px;">Detalle directo registrado.</p>';
@@ -17921,7 +17955,7 @@ ${det}
                 <input type="date" class="form-input" style="font-size: 11px;" value="${c.fechaVencimiento || ''}" onchange="window.RS.actualizarCupon('${c.id}', 'fechaVencimiento', this.value)">
                 <button type="button" class="btn-icon-box" style="width: 30px; height: 30px; color: #e11d48;" onclick="window.RS.eliminarCupon('${c.id}')">🗑️</button>
               </div>
-              ${c.nombre ? `<div style="font-size: 10px; color: #92400e; margin-top: 4px;">📝 ${c.nombre}</div>` : ''}
+              ${c.nombre ? `<div style="font-size: 10px; color: #92400e; margin-top: 4px;">📝 ${rsHtmlSeguro(c.nombre)}</div>` : ''}
             </div>
           `).join("");
         },
@@ -18178,7 +18212,7 @@ ${det}
           if (!product) return;
 
           restockTargetId = prodId;
-          document.getElementById("restock-product-name").textContent = `${product.icon || '👗'} ${product.name}`;
+          document.getElementById("restock-product-name").textContent = `${rsIconoInv(product)}${product.name}`;
           document.getElementById("restock-current-stock").textContent = rsFormatearStockProducto(product);
           const qtyInput = document.getElementById("restock-qty-input-modal");
           qtyInput.value = "";
@@ -18197,7 +18231,7 @@ ${det}
           if (!product) return;
 
           descontarTargetId = prodId;
-          document.getElementById("descontar-product-name").textContent = `${product.icon || '👗'} ${product.name}`;
+          document.getElementById("descontar-product-name").textContent = `${rsIconoInv(product)}${product.name}`;
           document.getElementById("descontar-current-stock").textContent = rsFormatearStockProducto(product);
           const qtyInput = document.getElementById("descontar-qty-input");
           qtyInput.value = "";
@@ -18513,7 +18547,7 @@ ${det}
             return `
               <div class="print-label-item" data-print-id="${p.id}">
                 <div>
-                  <div class="pli-name">${p.icon || '👗'} ${p.name}</div>
+                  <div class="pli-name">${p.icon || '👗'} ${rsHtmlSeguro(p.name)}</div>
                   <div class="pli-stock">Stock disponible: ${p.stock}</div>
                 </div>
                 <input type="number" min="0" step="1" class="pli-qty" id="pli-qty-${p.id}" value="1">
@@ -18562,7 +18596,7 @@ ${det}
             const codigo = p.barcode || '';
             return `
               <div class="label-print-ticket">
-                <div class="lpt-name">${p.name}</div>
+                <div class="lpt-name">${rsHtmlSeguro(p.name)}</div>
                 <div class="lpt-size">Talla: ${p.sizes || '-'}</div>
                 ${codigo ? `<svg class="lpt-barcode" data-code="${codigo}"></svg><div class="lpt-code">${codigo}</div>` : '<div class="lpt-code">Sin código</div>'}
                 <div class="lpt-prices">${formatUSD(p.price)}<span class="lpt-bs">${formatBS(bsPrice)}</span></div>
@@ -19171,7 +19205,7 @@ ${det}
             const signo = t.tipo === "Venta" ? "+" : "−";
             html += `<tr>
               <td data-label="Tipo"><span style="color: ${color}; font-weight: 700;">${t.tipo}</span></td>
-              <td data-label="Concepto">${t.concepto}</td>
+              <td data-label="Concepto">${rsHtmlSeguro(t.concepto)}</td>
               <td data-label="Monto" style="text-align: right; font-weight: 700; color: ${color};">${signo}$${Math.abs(t.monto).toFixed(2)}</td>
             </tr>`;
           });
@@ -22839,9 +22873,9 @@ ${state.config.name || 'RS Moda & Estilo'}
           if (!product) { cerrarModalRestock(); return; }
 
           const qtyInput = document.getElementById("restock-qty-input-modal");
-          const qty = parseInt(qtyInput.value, 10);
+          const qty = rsParseCantidadInv(qtyInput.value);
 
-          if (!qty || qty <= 0) {
+          if (isNaN(qty) || qty <= 0) {
             showToast("Ingresa una cantidad válida para reabastecer.", "error");
             return;
           }
@@ -22849,7 +22883,7 @@ ${state.config.name || 'RS Moda & Estilo'}
           // Costo promedio ponderado (solo si el usuario indicó/cambió el costo de esta compra)
           const info = rsInfoRestock();
           const costoAnterior = Number(product.cost) || 0;
-          product.stock += qty;
+          product.stock = rsRedondear((Number(product.stock) || 0) + qty, 3);
           if (info && info.hayCosto && !info.sinCambio) {
             const nuevoCosto = rsRedondear(info.promedio, 4);
             product.cost = nuevoCosto;
@@ -22889,21 +22923,21 @@ ${state.config.name || 'RS Moda & Estilo'}
           if (!product) { cerrarModalDescontar(); return; }
 
           const qtyInput = document.getElementById("descontar-qty-input");
-          const qty = parseInt(qtyInput.value, 10);
+          const qty = rsParseCantidadInv(qtyInput.value);
 
-          if (!qty || qty <= 0) {
+          if (isNaN(qty) || qty <= 0) {
             showToast("Ingresa una cantidad válida para descontar.", "error");
             return;
           }
 
-          if (qty > product.stock) {
+          if (qty > product.stock + 1e-9) {
             showToast(`No puedes descontar ${qty} unidad(es); solo hay ${product.stock} en stock.`, "error");
             return;
           }
 
           // Si la cantidad a descontar deja el stock en 0, se pregunta explícitamente
           // si además se desea eliminar la prenda por completo del inventario.
-          if (qty === product.stock) {
+          if (Math.abs(qty - product.stock) < 1e-9) {
             const eliminarTambien = confirm(`Esto dejará el stock de "${product.name}" en 0. ¿Deseas también eliminar la prenda por completo del inventario?`);
             if (eliminarTambien) {
               state.products = state.products.filter(p => p.id !== descontarTargetId);
@@ -22918,7 +22952,7 @@ ${state.config.name || 'RS Moda & Estilo'}
             }
           }
 
-          product.stock = Math.max(0, product.stock - qty);
+          product.stock = Math.max(0, rsRedondear((Number(product.stock) || 0) - qty, 3));
           saveState();
           renderInventory();
           renderCatalog();
@@ -23754,7 +23788,7 @@ ${state.config.name || 'RS Moda & Estilo'}
           const itemsList = document.getElementById("checkout-confirm-items-list");
           itemsList.innerHTML = state.cart.map(item => `
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px dashed #e2e8f0;">
-              <span><strong>${item.quantity}x</strong> ${item.name}<br/><span style="color: #94a3b8; font-size: 10px;">${formatUSD(item.price)} c/u</span></span>
+              <span><strong>${item.quantity}x</strong> ${rsHtmlSeguro(item.name)}<br/><span style="color: #94a3b8; font-size: 10px;">${formatUSD(item.price)} c/u</span></span>
               <strong>${formatUSD(item.price * item.quantity)}</strong>
             </div>
           `).join("") + (totales.descuento > 0 ? `
@@ -26890,6 +26924,7 @@ ${state.config.name || 'RS Moda & Estilo'}
 //    claro y visible, en vez de una pantalla en blanco sin explicación.
 // ----------------------------------------------------------------------------
 function rsShowFatalScreen(titulo, detalle) {
+  titulo = rsHtmlSeguro(titulo); detalle = rsHtmlSeguro(detalle);   // SEGURIDAD: nunca inyectar texto sin escapar
   var modal = document.getElementById("rs-auth-modal");
   if (modal) {
     modal.classList.remove("rs-hidden");
@@ -26924,6 +26959,8 @@ window.addEventListener("error", function (e) {
 // ----------------------------------------------------------------------------
 // 1) CONFIGURACIÓN DE FIREBASE — REEMPLAZA CON TUS CREDENCIALES REALES
 // ----------------------------------------------------------------------------
+// La apiKey de Firebase web es PÚBLICA por diseño (no es un secreto). La protección real son las reglas de Firestore,
+// la restricción de la clave por dominio en Google Cloud y App Check (ver notas de configuración).
 const rsFirebaseConfig = {
   apiKey: "AIzaSyAe4LpQ0WzRxBFbhtQXtvzS9dksMwFWeBw",
   authDomain: "rs-admin-ea110.firebaseapp.com",
