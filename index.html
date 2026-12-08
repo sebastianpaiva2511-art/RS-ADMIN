@@ -26870,6 +26870,7 @@ function rsAvisoRed(msg, tipo, duracion) {
 
 // DIAGNOSTICO_NUBE: muestra en pantalla (una vez por minuto) por qué falló el guardado en la nube
 function rsMostrarErrorNube(err, donde) {
+  try { localStorage.setItem("rsdiag_ultimo_error", "Error de nube [" + (donde || "") + "] codigo: " + ((err && err.code) || "sin codigo") + " - " + String((err && err.message) || err).slice(0, 200)); } catch (e0) {}
   try {
     var ahora = Date.now();
     if (window.__rsUltErrNube && ahora - window.__rsUltErrNube < 60000) return;
@@ -26913,6 +26914,16 @@ function rsReintentarSync() {
   });
   // Red de seguridad: solo reintenta si un envío anterior falló o se saltó por falta de internet.
   setInterval(function () { if (window.__rsReintentar) rsReintentarSync(); }, 45000);
+
+  // DIAGNOSTICO: si en la sesion anterior hubo un error de nube o una recarga, se muestra una vez al abrir
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      try {
+        var d = localStorage.getItem("rsdiag_ultimo_error");
+        if (d) { localStorage.removeItem("rsdiag_ultimo_error"); alert("Aviso del sistema (mandale esto a Claude):\n\n" + d); }
+      } catch (e) {}
+    }, 7000);
+  });
 
   // Abrir la app SIN internet (después de haberla usado antes) requiere el archivo sw.js junto a index.html.
   // Si ese archivo no existe, simplemente se ignora y el resto funciona igual.
@@ -27043,7 +27054,27 @@ function rsAsegurarIdb(uid) {
 
 // SYNC_FIX: guarda en este equipo una clave que llegó de la nube, en el mismo sitio donde la app la lee
 // (localStorage o IndexedDB según su tamaño). Así la copia de la nube siempre reemplaza a la local.
+// PROTECCION: una copia de la nube VACIA nunca reemplaza inventario/ventas que este equipo ya tiene.
+function rsNubeVaciaPisaLocal(uid, k, nuevo) {
+  try {
+    if (k !== "rs_clothes_products_v2" && k !== "rs_clothes_sales_v2") return false;
+    var n = JSON.parse(String(nuevo));
+    if (!Array.isArray(n) || n.length > 0) return false;
+    var real = "u_" + uid + "__" + k;
+    var actual = RS_MEM.has(real) ? RS_MEM.get(real) : localStorage.getItem(real);
+    if (!actual) return false;
+    var a = JSON.parse(actual);
+    if (Array.isArray(a) && a.length > 0) {
+      console.warn("RS proteccion: la nube traia " + k + " vacio; se conservo el de este equipo (" + a.length + " registros).");
+      try { localStorage.setItem("rsdiag_ultimo_error", "Proteccion activada: la nube tenia " + k + " VACIO y no se dejo borrar los " + a.length + " registros de este equipo."); } catch (e) {}
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 function rsEscribirClaveNube(uid, k, v) {
+  if (rsNubeVaciaPisaLocal(uid, k, v)) return;
   var real = "u_" + uid + "__" + k, texto = String(v);
   if (rsIdb && texto.length >= RS_GRANDE) {
     RS_MEM.set(real, texto); rsIdbPend.set(real, texto); rsIdbProgramar();
@@ -27126,6 +27157,7 @@ function rsUsuarioValido(uid) {
 // Si la sesión se perdió con la app abierta: se recarga para volver al login
 // con el estado limpio (los datos del usuario siguen guardados y protegidos).
 function rsSesionPerdida() {
+  try { localStorage.setItem("rsdiag_ultimo_error", "El programa se recargo porque la sesion no coincidio con el usuario (rsSesionPerdida)."); } catch (e0) {}
   window.__RS_UID = null;
   if (rsAppStarted) { location.reload(); return; }
   const m = document.getElementById("rs-auth-modal"), w = document.getElementById("rs-app-wrapper");
@@ -28896,6 +28928,7 @@ rsAuth.onAuthStateChanged(async function (user) {
         if (CLAVES_LOCALES.indexOf(k) !== -1) return;
         var actual = localStorage.getItem(k), nuevo = snap[k];
         if (actual === nuevo) return;
+        if (rsNubeVaciaPisaLocal(uid, k, nuevo)) return;
         if (CONTADORES.indexOf(k) !== -1) {
           if ((parseInt(actual, 10) || 0) >= (parseInt(nuevo, 10) || 0)) return;   // los contadores nunca retroceden
         } else if (CLAVES_VIVAS.indexOf(k) !== -1) vivas = true;
