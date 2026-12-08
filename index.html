@@ -26915,6 +26915,19 @@ function rsReintentarSync() {
   // Red de seguridad: solo reintenta si un envío anterior falló o se saltó por falta de internet.
   setInterval(function () { if (window.__rsReintentar) rsReintentarSync(); }, 45000);
 
+  // DIAGNOSTICO v2: informe de inicio (se muestra una vez por cada vez que abres el programa)
+  (function () {
+    var t = setInterval(function () {
+      try {
+        if (window.__rsDiagInicio && window.__rsDiagInicio.length > 4) {
+          clearInterval(t);
+          alert("PRUEBA v2 - mandale esta captura a Claude:\n\n" + window.__rsDiagInicio.join("\n"));
+        }
+      } catch (e) {}
+    }, 2000);
+    setTimeout(function () { clearInterval(t); }, 180000);
+  })();
+
   // DIAGNOSTICO: si en la sesion anterior hubo un error de nube o una recarga, se muestra una vez al abrir
   window.addEventListener("load", function () {
     setTimeout(function () {
@@ -27071,6 +27084,14 @@ function rsNubeVaciaPisaLocal(uid, k, nuevo) {
     }
   } catch (e) {}
   return false;
+}
+
+// DIAGNOSTICO v2: cuenta registros de una clave (local o de la nube)
+function rsDiagContar(texto) {
+  try { if (texto === undefined || texto === null) return "no existe"; var a = JSON.parse(String(texto)); return Array.isArray(a) ? String(a.length) : "dato no es lista"; } catch (e) { return "ilegible"; }
+}
+function rsDiagLocal(uid, k) {
+  try { var real = "u_" + uid + "__" + k; return rsDiagContar(RS_MEM.has(real) ? RS_MEM.get(real) : localStorage.getItem(real)); } catch (e) { return "error"; }
 }
 
 function rsEscribirClaveNube(uid, k, v) {
@@ -27445,10 +27466,16 @@ async function rsSyncToCloud() {
 
 async function rsHydrateFromCloud(uid) {
   if (!rsUsuarioValido(uid)) { console.error("RS sync: no se cargan datos de la nube: la sesión no coincide con el usuario", uid); return; }
-  await rsAsegurarIdb(uid);   // SYNC_FIX: primero el almacenamiento ampliado, luego la nube encima
+  const rsIdbEstado = await rsAsegurarIdb(uid);   // SYNC_FIX: primero el almacenamiento ampliado, luego la nube encima
+  var rsD = ["INICIO (v2)", "Almacenamiento ampliado: " + rsIdbEstado,
+    "En este telefono ANTES de la nube -> productos: " + rsDiagLocal(uid, "rs_clothes_products_v2") + ", ventas: " + rsDiagLocal(uid, "rs_clothes_sales_v2"),
+    "Cambios pendientes de subir: " + (rsHayPendiente(uid) ? "SI" : "no")];
+  window.__rsDiagInicio = rsD;
   // RS_MEJORA_4: si en este equipo hay cambios que todavía no se subieron (por ejemplo, se trabajó sin
   // internet), NO se reemplazan con la copia vieja de la nube: primero se suben (y se fusionan con la nube).
   if (rsHayPendiente(uid)) {
+    rsD.push("Se salto la descarga de la nube porque hay cambios sin subir");
+    window.__rsDiagInicio = rsD;
     console.warn("RS sync: este equipo tiene cambios sin subir; se suben y se fusionan con la nube antes de descargar.");
     window.__rsReintentar = true;
     window.__rsAvisoSync = true;
@@ -27457,6 +27484,7 @@ async function rsHydrateFromCloud(uid) {
   }
   try {
     const nube = await rsNubeLeer(uid);   // RS_NUBE_V2: lee el respaldo único (v1) o el repartido (v2)
+    rsD.push("Nube: " + (nube.existe ? ("existe (formato " + nube.v + (nube.fromCache ? ", leida de cache" : "") + ") -> productos: " + rsDiagContar((nube.snapshot || {})["rs_clothes_products_v2"]) + ", ventas: " + rsDiagContar((nube.snapshot || {})["rs_clothes_sales_v2"])) : "NO existe respaldo"));
     // Sin conexión Firestore responde con su caché (puede estar desactualizada): no pisa datos locales.
     if (nube.existe && nube.fromCache && rsTieneDatosLocales(uid)) { console.warn("RS sync: sin conexión con Firebase; se muestran los datos guardados en este equipo."); return; }
     if (!nube.existe) console.warn("RS sync: no hay respaldo en la nube para users/" + uid + "/appData/backup (cuenta nueva o aún no se ha guardado nada).");
@@ -27474,8 +27502,11 @@ async function rsHydrateFromCloud(uid) {
     }
   } catch (err) {
     console.error("Error al recuperar respaldo de Firestore:", err);
+    rsD.push("ERROR leyendo la nube: " + ((err && err.code) || "") + " " + String((err && err.message) || err).slice(0, 150));
     rsMostrarErrorNube(err, "lectura");
   }
+  rsD.push("DESPUES -> productos: " + rsDiagLocal(uid, "rs_clothes_products_v2") + ", ventas: " + rsDiagLocal(uid, "rs_clothes_sales_v2"));
+  window.__rsDiagInicio = rsD;
 }
 
 // ----------------------------------------------------------------------------
