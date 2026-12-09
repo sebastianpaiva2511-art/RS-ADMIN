@@ -92,18 +92,14 @@
   })();
   </script>
   <!-- INDES_SEGURIDAD: política de contenido (CSP), referrer y anti-iframe. -->
-  <!-- PRUEBA: CSP desactivada temporalmente. Para reactivar, quita este comentario.
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ve.dolarapi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: about: https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-  -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <!-- PRUEBA: anti-iframe desactivado temporalmente. Para reactivar, quita este comentario.
   <script>
   /* Anti-clickjacking: GitHub Pages no permite el encabezado frame-ancestors, así que si la página
      se abre dentro de un iframe ajeno, se oculta y se intenta salir al nivel superior. */
   try { if (window.top !== window.self) { document.documentElement.style.display = "none"; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = "none"; }
   </script>
-  -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO / COMPARTIR: es un sistema privado con inicio de sesión, por eso no se indexa en buscadores -->
@@ -26993,7 +26989,7 @@ let rsDb = null;
 // ===== MODO_DESARROLLO =====
 // true  = bypass de inicio de sesión: abre directo el sistema, sin correo ni contraseña (solo para pruebas).
 // false = PRODUCCIÓN: Firebase y login obligatorio (ACTIVO).
-const MODO_DESARROLLO = true; /* SYNC_FIX: PRODUCCIÓN — login y Firebase ACTIVOS (con true cada equipo trabaja solo con sus datos locales y NO se sincroniza) */
+const MODO_DESARROLLO = false; /* SYNC_FIX: PRODUCCIÓN — login y Firebase ACTIVOS (con true cada equipo trabaja solo con sus datos locales y NO se sincroniza) */
 const RS_LOCAL_DESIGN_MODE = MODO_DESARROLLO;
 
 if (!RS_LOCAL_DESIGN_MODE) {
