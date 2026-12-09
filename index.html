@@ -92,14 +92,18 @@
   })();
   </script>
   <!-- INDES_SEGURIDAD: política de contenido (CSP), referrer y anti-iframe. -->
+  <!-- PRUEBA: CSP desactivada temporalmente. Para reactivar, quita este comentario.
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ve.dolarapi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: about: https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- PRUEBA: anti-iframe desactivado temporalmente. Para reactivar, quita este comentario.
   <script>
   /* Anti-clickjacking: GitHub Pages no permite el encabezado frame-ancestors, así que si la página
      se abre dentro de un iframe ajeno, se oculta y se intenta salir al nivel superior. */
   try { if (window.top !== window.self) { document.documentElement.style.display = "none"; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = "none"; }
   </script>
+  -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO / COMPARTIR: es un sistema privado con inicio de sesión, por eso no se indexa en buscadores -->
@@ -8613,6 +8617,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // RS_MULTI (varios dispositivos, mismo usuario): puente para refrescar los datos en memoria
       // cuando otro dispositivo guardó algo, SIN recargar la página (el carrito no se pierde).
       window.__rsMulti = {
+        idAbierto: function (tipo) {
+          return tipo === "producto" ? window.RS._edpId : tipo === "cxc" ? state.activeCxCId : state.activeCxpId;
+        },
         recargar: function () {
           const K = STORAGE_KEYS;
           const lista = function (clave, campo) {
@@ -11566,6 +11573,16 @@ ${rsCdCss(ancho, fs)}
       // Genera y muestra el comprobante/ticket al procesar una
       // transacción de venta de contado, con opción de impresión.
       // ============================================================
+      // Letras fijas de este equipo: dos teléfonos nunca crean el mismo número de ticket
+      function rsSufijoEquipo() {
+        let s = localStorage.getItem("equipo_sufijo_ticket");
+        if (!s) {
+          s = (Math.random().toString(36) + "000").slice(2, 5).toUpperCase();
+          localStorage.setItem("equipo_sufijo_ticket", s);
+        }
+        return s;
+      }
+
       function generarNumeroTicket() {
         let counter = parseInt(localStorage.getItem(STORAGE_KEYS.TICKET_COUNTER), 10);
         if (isNaN(counter)) counter = 1000;
@@ -11573,7 +11590,7 @@ ${rsCdCss(ancho, fs)}
         let maxUsado = 0;
         const rsRevisarTickets = function (lista) {
           (lista || []).forEach(function (x) {
-            const m = x && typeof x.id === "string" ? /^TICK-(\d+)$/.exec(x.id) : null;
+            const m = x && typeof x.id === "string" ? /^TICK-(\d+)(?:-[A-Z0-9]+)?$/.exec(x.id) : null;
             if (m) { const n = parseInt(m[1], 10); if (n > maxUsado) maxUsado = n; }
           });
         };
@@ -11582,7 +11599,7 @@ ${rsCdCss(ancho, fs)}
         if (maxUsado > counter) counter = maxUsado;
         counter += 1;
         localStorage.setItem(STORAGE_KEYS.TICKET_COUNTER, String(counter));
-        return "TICK-" + counter;
+        return "TICK-" + counter + "-" + rsSufijoEquipo();
       }
 
       // ============================================================
@@ -14503,7 +14520,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
       function rsPeekNumeroPedido() {
         let counter = parseInt(localStorage.getItem(STORAGE_KEYS.TICKET_COUNTER), 10);
         if (isNaN(counter)) counter = 1000;
-        return "TICK-" + (counter + 1);
+        return "TICK-" + (counter + 1) + "-" + rsSufijoEquipo();
       }
 
       function rsMetodoUnicoActual() {
@@ -27077,8 +27094,8 @@ function rsHayPendiente(uid) {
 }
 function rsMarcarPendiente() {
   const uid = window.__RS_UID;
-  if (!uid || window.__rsPendMarcado === uid) return;
-  try { localStorage.setItem("rsoff_pend_" + uid, String(Date.now())); window.__rsPendMarcado = uid; } catch (e) {}
+  if (!uid) return;
+  try { localStorage.setItem("rsoff_pend_" + uid, Date.now() + "-" + Math.random()); window.__rsPendMarcado = uid; } catch (e) {}
 }
 function rsLimpiarPendiente() {
   const uid = window.__RS_UID;
@@ -28875,6 +28892,7 @@ rsAuth.onAuthStateChanged(async function (user) {
     var dueno = STAFF ? STAFF.ownerUid : (u && u.uid);
     if (!dueno || !window.__RS_UID) return;
     if (window.__RS_UID !== dueno || !rsUsuarioValido(dueno)) { rsSesionPerdida(); return; }
+    var marcaEnvio = localStorage.getItem("rsoff_pend_" + dueno);
     var pref = "u_" + dueno + "__", snapshot = rsListarClavesRS(pref);
     var ref = refBackup(dueno), nuevo = new Date().toISOString(), conflicto = false, final = snapshot;
     var tam = 0;
@@ -28911,7 +28929,7 @@ rsAuth.onAuthStateChanged(async function (user) {
       sello = nuevo; recordarSello(dueno);
       // SYNC_FIX: la marca de "pendiente" se quitaba solo en la subida original, que ya no se usaba:
       // quedaba puesta para siempre y este equipo dejaba de descargar lo que guardaban los demás.
-      if ((window.__rsGen || 0) === genEnvio) { rsLimpiarPendiente(); window.__rsReintentar = false; }
+      if ((window.__rsGen || 0) === genEnvio && localStorage.getItem("rsoff_pend_" + dueno) === marcaEnvio) { rsLimpiarPendiente(); window.__rsReintentar = false; }
       rsMostrarOffline(false);
       if (window.__rsAvisoSync) { window.__rsAvisoSync = false; rsAvisoRed("Datos sincronizados con la nube", "success"); }
       if (conflicto) {
@@ -29325,12 +29343,72 @@ rsAuth.onAuthStateChanged(async function (user) {
     rsScheduleCloudSync = function () { if (window.__rsAplicandoRemoto) return; return _prog.apply(this, arguments); };
     escucharBloqueo(uid);
     instalarGuardas();
+    vigilarEdiciones();
     // Los botones se crean cuando arranca la app original: se reintenta un rato y luego de forma ligera
     var vueltas = 0;
     var t = setInterval(function () { instalarGuardas(); if (++vueltas >= 40) { clearInterval(t); setInterval(instalarGuardas, 15000); } }, 750);
     // Si se cierra la pestaña, se intenta soltar el bloqueo (si no, vence solo)
     window.addEventListener("pagehide", function () {
       if (ocupado) { try { refLock(uid).delete(); } catch (e) { /* vence solo */ } }
+    });
+  }
+  // ---- Aviso "otro usuario está editando": un solo equipo a la vez por producto o cuenta (solo con internet) ----
+  var EDICIONES = { "modal-edit-product": "producto", "modal-history-cxc": "cxc", "modal-history-cxp": "cxp" };
+  var NOMBRES_EDICION = { producto: "este producto", cxc: "esta cuenta por cobrar", cxp: "esta cuenta por pagar" };
+  var edicionesActivas = {}, vigilanteEdicion = false;
+  function modalVisible(m) { return getComputedStyle(m).display !== "none"; }
+  function cerrarEdicion(m, tipo) {
+    if (tipo === "producto" && window.RS && window.RS.edpCerrar) window.RS.edpCerrar();
+    else m.style.display = "none";
+  }
+  async function abrirEdicion(m, tipo) {
+    var uid = window.__RS_UID, id = window.__rsMulti && window.__rsMulti.idAbierto(tipo);
+    if (!uid || !id || !rsEstaOnline()) return;
+    var e = { ref: rsNubeCol(uid).doc("edit_" + tipo + "_" + encodeURIComponent(id)), timer: null, cerrada: false };
+    edicionesActivas[m.id] = e;
+    var ocupadoPorOtro = false;
+    try {
+      await conTiempo(rsDb.runTransaction(async function (t) {
+        var s = await t.get(e.ref), d = s.exists ? s.data() : null;
+        ocupadoPorOtro = !!(d && d.by !== MI_LOCK && Math.abs(Date.now() - d.at) < 20000);
+        if (!ocupadoPorOtro) t.set(e.ref, { by: MI_LOCK, at: Date.now() });
+      }), 7000);
+    } catch (err) { console.warn("RS edicion:", err && err.code ? err.code : err); return; }
+    if (ocupadoPorOtro) {
+      delete edicionesActivas[m.id];
+      cerrarEdicion(m, tipo);
+      toast("Otro usuario está editando " + NOMBRES_EDICION[tipo] + ". Espera un momento.", true);
+      return;
+    }
+    if (e.cerrada) { e.ref.delete().catch(function () {}); return; }
+    e.timer = setInterval(function () { e.ref.set({ by: MI_LOCK, at: Date.now() }).catch(function () {}); }, 5000);
+    try {
+      var r = await traerDeNube(uid);
+      if (r.cambio && tipo === "producto" && !e.cerrada) window.RS.abrirEditarProducto(id);
+    } catch (err2) { console.warn("RS edicion:", err2); }
+  }
+  async function soltarEdicion(m) {
+    var e = edicionesActivas[m.id];
+    if (!e) return;
+    delete edicionesActivas[m.id];
+    e.cerrada = true;
+    clearInterval(e.timer);
+    try { await vaciarCola(); } catch (err) { /* queda pendiente de subir */ }
+    if (!edicionesActivas[m.id]) e.ref.delete().catch(function () {});
+  }
+  function vigilarEdiciones() {
+    if (vigilanteEdicion) return;
+    vigilanteEdicion = true;
+    Object.keys(EDICIONES).forEach(function (idModal) {
+      var m = $id(idModal);
+      if (!m) return;
+      var antes = false;
+      new MutationObserver(function () {
+        var ahora = modalVisible(m);
+        if (ahora === antes) return;
+        antes = ahora;
+        if (ahora) abrirEdicion(m, EDICIONES[idModal]); else soltarEdicion(m);
+      }).observe(m, { attributes: true, attributeFilter: ["style", "class"] });
     });
   }
   /*RSM_END*/
