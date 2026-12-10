@@ -371,7 +371,7 @@
       } catch (e) {
         var cd = e && e.code;
         if (cd === "permission-denied" && intento) exito(d.numero, nombre);
-        else { intento = true; msgPedido(cd === "permission-denied" ? "No se pudo enviar el pedido. Avisa en caja." : "No se pudo confirmar el envío. Revisa tu internet e inténtalo de nuevo.", true); }
+        else { if (cd === "timeout") intento = true; msgPedido(cd === "permission-denied" ? "No se pudo enviar el pedido. Avisa en caja." : "No se pudo confirmar el envío. Revisa tu internet e inténtalo de nuevo.", true); }
       } finally { enviando = false; $("btn-enviar").disabled = false; }
     }
 
