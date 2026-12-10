@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tienda</title>
+  <style>
+    :root { --ac:#0052ff; --ac2:#2f8bff; --sky:#38bdf8; --dk:#071a4d; --txt:#0f172a; --suave:#64748b; --bg:#f2f6ff; --card:#fff; --bd:#e1e9fb; }
+    @media (prefers-color-scheme: dark) { :root { --txt:#eef2ff; --suave:#9aa6c4; --bg:#050b1f; --card:#0d1736; --bd:#1c2b57; } }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); padding-bottom:calc(90px + env(safe-area-inset-bottom,0px)); }
+    button { font:inherit; cursor:pointer; }
+    .hero { position:relative; overflow:hidden; color:#fff; text-align:center; padding:calc(36px + env(safe-area-inset-top,0px)) 20px 78px; border-radius:0 0 38px 38px; background:radial-gradient(110% 90% at 90% -10%,rgba(56,189,248,.85),transparent 55%),radial-gradient(90% 80% at 0% 110%,#1d4ed8,transparent 60%),linear-gradient(165deg,#071a4d,#0a38c9 58%,#0052ff); }
+    .hero:before,.hero:after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); }
+    .hero:before { width:280px; height:280px; top:-110px; right:-80px; } .hero:after { width:200px; height:200px; bottom:-100px; left:-60px; }
+    .ben { position:relative; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; }
+    .ben span { font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); backdrop-filter:blur(6px); }
+    .logo { position:relative; width:84px; height:84px; margin:0 auto 12px; border-radius:26px; background:#fff; color:var(--ac); font-size:34px; font-weight:900; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 0 0 6px rgba(255,255,255,.22),0 14px 34px rgba(3,15,70,.45); }
+    .logo img { width:100%; height:100%; object-fit:cover; }
+    .hero h1 { position:relative; margin:0; font-size:26px; font-weight:900; letter-spacing:-.4px; overflow-wrap:anywhere; }
+    .hero p { position:relative; margin:6px 0 0; font-size:14px; opacity:.92; overflow-wrap:anywhere; }
+    .wa { position:relative; display:inline-flex; gap:8px; align-items:center; margin-top:16px; padding:11px 20px; border-radius:999px; background:#25d366; color:#06361a; font-weight:800; text-decoration:none; box-shadow:0 8px 22px rgba(0,0,0,.25); }
+    .barra { position:sticky; top:0; z-index:15; margin-top:-38px; padding:0 14px 10px; }
+    .barra .in { max-width:1000px; margin:0 auto; background:var(--card); border:1px solid var(--bd); border-radius:18px; box-shadow:0 16px 40px rgba(0,82,255,.18); padding:10px 12px; }
+    .barra input { width:100%; border:0; background:transparent; color:var(--txt); font-size:16px; padding:8px 10px; outline:none; }
+    .chips { display:flex; gap:8px; overflow-x:auto; padding:6px 2px 2px; scrollbar-width:none; }
+    .chips::-webkit-scrollbar { display:none; }
+    .chip { flex:none; border:1px solid var(--bd); background:transparent; color:var(--txt); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; }
+    .chip.on { background:linear-gradient(135deg,var(--ac),var(--ac2)); border-color:transparent; color:#fff; box-shadow:0 6px 14px rgba(0,82,255,.35); }
+    main { max-width:1000px; margin:0 auto; padding:6px 14px 20px; }
+    .info { text-align:center; color:var(--suave); font-size:13px; padding:10px 0 14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+    .p { background:var(--card); border:1px solid var(--bd); border-radius:22px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 6px 18px rgba(0,82,255,.08); animation:up .4s both; }
+    .grid { perspective:900px; }
+    .p { transform-style:preserve-3d; will-change:transform; touch-action:pan-y; transition:transform .25s ease-out, box-shadow .25s; }
+    .p.mv { transition:transform .06s linear; box-shadow:0 26px 44px rgba(0,82,255,.3); }
+    .ini { position:relative; z-index:1; transform:translate(var(--tx,0px),var(--ty,0px)); transition:transform .06s linear; }
+    .gl { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.38),transparent 55%); opacity:0; transition:opacity .2s; }
+    .p.mv .gl { opacity:1; }
+    .priv { font-size:11px; color:var(--suave); text-align:center; margin:-2px 0 10px; line-height:1.4; }
+    @keyframes up { from { opacity:0; translate:0 12px; } to { opacity:1; translate:0 0; } }
+    .tile { position:relative; overflow:hidden; aspect-ratio:1.25; display:flex; align-items:center; justify-content:center; color:#fff; font-size:38px; font-weight:900; text-shadow:0 2px 12px rgba(0,0,0,.25); }
+    .tile span.ag { z-index:2; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,.62); font-size:14px; letter-spacing:1px; text-transform:uppercase; }
+    .tile:after { content:""; position:absolute; width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,.16); right:-30px; top:-34px; }
+    .tile:before { content:""; position:absolute; width:70px; height:70px; border-radius:50%; background:rgba(255,255,255,.1); left:-18px; bottom:-24px; }
+    .pb { padding:11px 12px 12px; display:flex; flex-direction:column; gap:4px; flex:1; }
+    .pn { font-weight:800; font-size:14px; line-height:1.25; overflow-wrap:anywhere; }
+    .pd { font-size:12px; color:var(--suave); overflow-wrap:anywhere; }
+    .pr { margin-top:auto; padding-top:6px; } .pr b { font-size:19px; color:var(--ac); } .pr small { display:block; font-size:12px; color:#059669; font-weight:700; }
+    .add { margin-top:8px; border:0; border-radius:14px; padding:11px; background:linear-gradient(135deg,var(--ac),var(--ac2)); color:#fff; font-weight:800; box-shadow:0 8px 18px rgba(0,82,255,.32); }
+    .add:disabled { background:var(--bd); color:var(--suave); }
+    .q { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+    .q button { width:38px; height:38px; border:1px solid var(--bd); border-radius:12px; background:transparent; color:var(--ac); font-size:20px; font-weight:800; }
+    .q b { font-size:16px; }
+    .mas { display:block; margin:18px auto 0; border:1px solid var(--bd); background:var(--card); color:var(--txt); border-radius:999px; padding:11px 24px; font-weight:800; }
+    #pill { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:30; display:none; align-items:center; gap:12px; border:0; border-radius:999px; padding:14px 22px; color:#fff; font-weight:800; font-size:15px; background:linear-gradient(135deg,#071a4d,var(--ac)); box-shadow:0 16px 38px rgba(0,82,255,.5); max-width:calc(100% - 24px); }
+    #fondo { position:fixed; inset:0; z-index:40; background:rgba(8,12,28,.6); display:none; }
+    #hoja { position:fixed; left:0; right:0; bottom:0; z-index:41; max-width:560px; margin:0 auto; max-height:88vh; display:none; flex-direction:column; background:var(--card); border-radius:24px 24px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px)); box-shadow:0 -20px 50px rgba(0,0,0,.35); }
+    #hoja h2 { margin:0 0 6px; font-size:18px; }
+    #lin { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+    .l { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--bd); font-size:14px; }
+    .l .t { flex:1; min-width:0; overflow-wrap:anywhere; } .l .t small { display:block; color:var(--suave); }
+    .l .q { margin:0; gap:6px; } .l .q button { width:32px; height:32px; font-size:17px; } .l .q b { min-width:20px; text-align:center; font-size:14px; }
+    .tot { display:flex; justify-content:space-between; align-items:baseline; font-size:20px; font-weight:900; padding:12px 0 8px; } .tot small { display:block; font-size:14px; color:#059669; text-align:right; }
+    #nom { width:100%; padding:13px; font-size:16px; border:1px solid var(--bd); border-radius:12px; background:transparent; color:var(--txt); margin-bottom:10px; }
+    .env { width:100%; border:0; border-radius:14px; padding:15px; font-weight:900; font-size:16px; background:#25d366; color:#06361a; }
+    .env:disabled { opacity:.55; }
+    .vac { display:block; margin:10px auto 0; border:0; background:none; color:var(--suave); font-size:13px; text-decoration:underline; }
+    #msg { text-align:center; color:var(--suave); font-size:13px; min-height:18px; padding-top:8px; }
+    .pie { text-align:center; font-size:11px; color:var(--suave); padding:0 16px; overflow-wrap:anywhere; }
+    .fuera { text-align:center; padding:70px 24px; } .fuera h2 { margin:10px 0 6px; }
+    @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <div class="logo" id="logo">🛍️</div>
+    <h1 id="nombre">Cargando tienda…</h1>
+    <p id="sub"></p>
+    <a class="wa" id="wa" href="#" style="display:none;" rel="noopener">💬 Escríbenos por WhatsApp</a>
+    <div class="ben"><span>⚡ Pedido rápido</span><span>💬 Por WhatsApp</span><span>🔒 Sin registro</span></div>
+  </section>
+  <div class="barra"><div class="in">
+    <input id="buscar" type="search" placeholder="🔎 Buscar productos…" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </div></div>
+  <main>
+    <div class="info" id="info"></div>
+    <div class="grid" id="grid"></div>
+    <button type="button" class="mas" id="mas" style="display:none;">Ver más productos</button>
+  </main>
+  <p class="pie" id="pie"></p>
+  <button type="button" id="pill"></button>
+  <div id="fondo"></div>
+  <div id="hoja" role="dialog" aria-label="Mi pedido">
+    <h2>🛒 Mi pedido</h2>
+    <div id="lin"></div>
+    <div class="tot"><span>Total</span><span id="tot"></span></div>
+    <input id="nom" type="text" maxlength="40" placeholder="Tu nombre (opcional)" autocomplete="name">
+    <div class="priv">Al enviar, compartes tu nombre (si lo escribes) y los productos de tu pedido con este negocio.</div>
+    <button type="button" class="env" id="env">Enviar pedido por WhatsApp</button>
+    <button type="button" class="vac" id="vac">Vaciar mi pedido</button>
+    <div id="msg"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var firebaseConfig = {
+      apiKey: "AIzaSyAe4LpQ0WzRxBFbhtQXtvzS9dksMwFWeBw",
+      authDomain: "rs-admin-ea110.firebaseapp.com",
+      projectId: "rs-admin-ea110",
+      storageBucket: "rs-admin-ea110.firebasestorage.app",
+      messagingSenderId: "36666000485",
+      appId: "1:36666000485:web:967803d32e5a17cf93f28c"
+    };
+    var $ = function (i) { return document.getElementById(i); };
+    var n = (new URLSearchParams(location.search).get("n") || "").trim();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var base = null, cab = {}, lista = [], cart = {}, cat = "", q = "", lim = 60, tel = "", demo = false;
+    var LS = "rsTienda_" + n;
+
+    function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+    function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function r2(v) { return Math.round(v * 100) / 100; }
+    function usd(v) { return "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function bs(v) { return "Bs. " + Number(v).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function tasa() { return Number(cab.tasa) || 0; }
+    function hue(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+    function telWA(s) {
+      var d = String(s || "").replace(/\D/g, "").replace(/^00/, "");
+      if (/^0\d{10}$/.test(d)) d = "58" + d.slice(1);
+      else if (/^4\d{9}$/.test(d)) d = "58" + d;
+      return d.length >= 10 && d.length <= 15 ? d : "";
+    }
+    function fuera(t, s) {
+      document.body.innerHTML = "";
+      var f = el("div", "fuera"); f.appendChild(el("div", null, "🛍️")); f.firstChild.style.fontSize = "46px";
+      f.appendChild(el("h2", null, t)); f.appendChild(el("p", null, s)); f.lastChild.style.color = "#64748b";
+      document.body.appendChild(f);
+    }
+    function guardar() { try { localStorage.setItem(LS, JSON.stringify(cart)); } catch (e) {} }
+    function totales() { var t = 0, c = 0; Object.keys(cart).forEach(function (k) { t += cart[k].p * cart[k].q; c += cart[k].q; }); return { t: r2(t), n: c }; }
+
+    async function iniciar() {
+      demo = !n || new URLSearchParams(location.search).get("demo") === "1";
+      if (demo) {
+        cab = { negocio: "Tienda de Ejemplo", dir: "Av. Principal, Centro", tasa: 40 };
+        lista = [["Camisa casual", "Talla M", 18.5, "Ropa"], ["Jean clásico", "Talla 32", 24, "Ropa"], ["Zapatos deportivos", "Talla 40", 39.9, "Calzado"],
+          ["Bolso de mano", "Color negro", 27, "Accesorios"], ["Gorra urbana", "Talla única", 9.5, "Accesorios"], ["Perfume 100 ml", "Fragancia fresca", 32, "Belleza"],
+          ["Crema hidratante", "200 ml", 8.75, "Belleza"], ["Reloj análogo", "Acero inoxidable", 45, "Accesorios"], ["Vestido floral", "Talla S", 29, "Ropa"],
+          ["Sandalias", "Talla 38", 19, "Calzado"]].map(function (a, i) { return { c: "demo" + i, n: a[0], d: a[1], p: a[2], g: a[3], disp: i === 6 ? 0 : 1, k: norm(a[0] + " " + a[1] + " " + a[3]) }; });
+      } else {
+        if (typeof firebase === "undefined") { fuera("Sin conexión", "No se pudo cargar la tienda. Revisa tu internet."); return; }
+        if (!/^[A-Za-z0-9]{20,40}$/.test(n)) { fuera("Enlace no válido", "Pide al negocio su enlace de tienda."); return; }
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          base = firebase.firestore().collection("preciosPublicos").doc(n);
+          var s = await base.get();
+          if (!s.exists || s.data().activo !== true) { fuera("Tienda no disponible", "Esta tienda no está activa por ahora."); return; }
+          cab = s.data();
+          var ix = await base.collection("catalogo").doc("indice").get();
+          if (!ix.exists || !Array.isArray(ix.data().lista)) { fuera("Tienda en preparación", "El negocio debe publicar sus precios otra vez desde el programa. Vuelve en unos minutos."); return; }
+          lista = ix.data().lista.filter(function (a) { return typeof a[3] === "number"; }).map(function (a) {
+            return { c: String(a[0]), n: String(a[1] || "Producto"), d: String(a[2] || ""), p: a[3], g: String(a[4] || ""), disp: a[5] === 0 ? 0 : 1, k: norm(a[1] + " " + a[2] + " " + a[4]) };
+          });
+        } catch (e) { fuera("Tienda no disponible", "No se pudo leer la tienda" + (e && e.code ? " (" + e.code + ")" : "") + ". Si eres el dueño, revisa las reglas de Firebase."); return; }
+      }
+      lista.sort(function (a, b) { return a.n.localeCompare(b.n); });
+      var nom = String(cab.negocio || "Nuestra tienda").slice(0, 80);
+      $("nombre").textContent = nom; document.title = nom;
+      $("sub").textContent = cab.dir ? "📍 " + String(cab.dir).slice(0, 120) : "Pide fácil y rápido por WhatsApp";
+      var lg = $("logo");
+      if (typeof cab.logo === "string" && cab.logo.indexOf("data:image/") === 0) { var im = new Image(); im.alt = nom; im.src = cab.logo; lg.textContent = ""; lg.appendChild(im); }
+      else lg.textContent = nom.charAt(0).toUpperCase();
+      tel = demo ? "" : telWA(cab.tel);
+      if (tel) { var w = $("wa"); w.href = "https://wa.me/" + tel; w.style.display = "inline-flex"; }
+      $("pie").textContent = (demo ? "VISTA DE EJEMPLO: así se verá tu tienda. " : "") + "Precios en dólares" + (tasa() > 0 ? " · Bs. a tasa " + tasa().toLocaleString("es-VE", { maximumFractionDigits: 2 }) : "") + ". El pago y la entrega se acuerdan por WhatsApp.";
+      if (!demo) try { var c = JSON.parse(localStorage.getItem(LS) || "{}"); Object.keys(c).forEach(function (k) { var p = lista.find(function (x) { return x.c === k; }); if (p && p.disp) cart[k] = { c: k, n: p.n, p: p.p, q: Math.min(99, Math.max(1, c[k].q | 0)) }; }); } catch (e) {}
+      var gs = []; lista.forEach(function (p) { if (p.g && gs.indexOf(p.g) < 0) gs.push(p.g); }); gs.sort();
+      var ch = $("chips");
+      ["Todo"].concat(gs).forEach(function (g, i) {
+        var b = el("button", "chip" + (i ? "" : " on"), g); b.type = "button";
+        b.onclick = function () { cat = i ? g : ""; Array.prototype.forEach.call(ch.children, function (x) { x.className = "chip"; }); b.className = "chip on"; lim = 60; pintar(); };
+        ch.appendChild(b);
+      });
+      if (!gs.length) ch.style.display = "none";
+      pintar(); pintarCarrito();
+    }
+
+    function pintar() {
+      var tk = norm(q).split(" ").filter(Boolean);
+      var r = lista.filter(function (p) { return (!cat || p.g === cat) && tk.every(function (w) { return p.k.indexOf(w) > -1; }); });
+      var g = $("grid"); g.innerHTML = "";
+      $("info").textContent = r.length ? r.length + (r.length === 1 ? " producto" : " productos") : "No encontramos productos con esa búsqueda.";
+      r.slice(0, lim).forEach(function (p, i) {
+        var c = el("div", "p"); c.style.animationDelay = Math.min(i, 12) * 30 + "ms";
+        var h = 202 + (hue(p.n) % 22), t = el("div", "tile"); t.appendChild(el("span", "ini", p.n.trim().slice(0, 2).toUpperCase())); t.appendChild(el("i", "gl"));
+        t.style.background = "linear-gradient(135deg,hsl(" + h + " 90% 34%),hsl(" + (h + 12) + " 95% 56%))";
+        if (!p.disp) t.appendChild(el("span", "ag", "Agotado"));
+        c.appendChild(t);
+        if (!reduce) {
+          c.addEventListener("pointermove", function (e) {
+            var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+            c.classList.add("mv");
+            c.style.transform = "rotateX(" + ((0.5 - y) * 16).toFixed(1) + "deg) rotateY(" + ((x - 0.5) * 16).toFixed(1) + "deg) translateZ(14px)";
+            t.style.setProperty("--tx", ((0.5 - x) * 18).toFixed(1) + "px"); t.style.setProperty("--ty", ((0.5 - y) * 14).toFixed(1) + "px");
+            t.style.setProperty("--gx", (x * 100).toFixed(0) + "%"); t.style.setProperty("--gy", (y * 100).toFixed(0) + "%");
+          });
+          var fin = function () { c.classList.remove("mv"); c.style.transform = ""; t.style.setProperty("--tx", "0px"); t.style.setProperty("--ty", "0px"); };
+          c.addEventListener("pointerleave", fin); c.addEventListener("pointercancel", fin); c.addEventListener("pointerup", fin);
+        }
+        var b = el("div", "pb"); b.appendChild(el("div", "pn", p.n)); if (p.d) b.appendChild(el("div", "pd", p.d));
+        var pr = el("div", "pr"); pr.appendChild(el("b", null, usd(p.p))); if (tasa() > 0) pr.appendChild(el("small", null, bs(p.p * tasa()))); b.appendChild(pr);
+        if (cart[p.c]) {
+          var qq = el("div", "q"), m = el("button", null, "−"), nn = el("b", null, String(cart[p.c].q)), a = el("button", null, "+");
+          m.type = a.type = "button"; m.onclick = function () { cambiar(p, -1); }; a.onclick = function () { cambiar(p, 1); };
+          qq.appendChild(m); qq.appendChild(nn); qq.appendChild(a); b.appendChild(qq);
+        } else {
+          var ad = el("button", "add", p.disp ? "Agregar" : "No disponible"); ad.type = "button"; ad.disabled = !p.disp;
+          ad.onclick = function () { cambiar(p, 1); }; b.appendChild(ad);
+        }
+        c.appendChild(b); g.appendChild(c);
+      });
+      $("mas").style.display = r.length > lim ? "block" : "none";
+    }
+
+    function cambiar(p, d) {
+      var l = cart[p.c];
+      if (!l) { if (d < 0) return; l = cart[p.c] = { c: p.c, n: p.n, p: p.p, q: 0 }; }
+      l.q = Math.min(99, l.q + d);
+      if (l.q <= 0) delete cart[p.c];
+      guardar(); pintar(); pintarCarrito();
+    }
+
+    function pintarCarrito() {
+      var T = totales(), pill = $("pill");
+      if (!T.n) { pill.style.display = "none"; cerrar(); return; }
+      pill.textContent = "🛒 " + T.n + (T.n === 1 ? " producto" : " productos") + " · " + usd(T.t) + "  Ver pedido";
+      pill.style.display = "flex";
+      var li = $("lin"); li.innerHTML = "";
+      Object.keys(cart).forEach(function (k) {
+        var l = cart[k], f = el("div", "l"), t = el("div", "t", l.n);
+        t.appendChild(el("small", null, usd(l.p) + " c/u · " + usd(r2(l.p * l.q))));
+        var qq = el("div", "q"), m = el("button", null, "−"), nn = el("b", null, String(l.q)), a = el("button", null, "+");
+        m.type = a.type = "button";
+        var p = lista.find(function (x) { return x.c === k; }) || { c: k, n: l.n, p: l.p };
+        m.onclick = function () { cambiar(p, -1); }; a.onclick = function () { cambiar(p, 1); };
+        qq.appendChild(m); qq.appendChild(nn); qq.appendChild(a); f.appendChild(t); f.appendChild(qq); li.appendChild(f);
+      });
+      var tt = $("tot"); tt.textContent = usd(T.t);
+      if (tasa() > 0) tt.appendChild(el("small", null, bs(T.t * tasa())));
+      $("env").disabled = !tel;
+      $("msg").textContent = tel ? "" : (demo ? "Vista de ejemplo: aquí se enviaría el pedido por WhatsApp." : "Este negocio aún no configuró su WhatsApp.");
+    }
+    function abrir() { $("fondo").style.display = "block"; $("hoja").style.display = "flex"; }
+    function cerrar() { $("fondo").style.display = "none"; $("hoja").style.display = "none"; }
+
+    function enviar() {
+      var T = totales(); if (!T.n || !tel) return;
+      var nombre = $("nom").value.replace(/\s+/g, " ").trim().slice(0, 40);
+      var ls = Object.keys(cart).map(function (k) { return cart[k]; });
+      var txt = "Hola, quiero hacer este pedido:\n" + ls.slice(0, 40).map(function (l) { return "• " + l.q + " x " + l.n.slice(0, 60) + " — " + usd(r2(l.p * l.q)); }).join("\n") +
+        (ls.length > 40 ? "\n• …y " + (ls.length - 40) + " más" : "") + "\n\nTotal: " + usd(T.t) + (tasa() > 0 ? " (" + bs(T.t * tasa()) + ")" : "") + (nombre ? "\nNombre: " + nombre : "");
+      try { // copia del pedido en la bandeja del negocio (si falla, el WhatsApp igual sale)
+        var id = "W" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+        base.collection("pedidos").doc(id).set({
+          numero: id.slice(-4), cliente: nombre || "Cliente web",
+          items: ls.slice(0, 60).map(function (l) { return { c: l.c, n: l.n, p: l.p, q: l.q }; }),
+          cantidad: T.n, total: T.t, tasa: tasa(), totalBs: r2(T.t * tasa()),
+          estado: "nuevo", origen: "tienda-web", ts: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(function () {});
+      } catch (e) {}
+      $("msg").textContent = "Abriendo WhatsApp… envía el mensaje para confirmar tu pedido.";
+      location.href = "https://wa.me/" + tel + "?text=" + encodeURIComponent(txt);
+    }
+
+    $("buscar").addEventListener("input", function () { q = this.value; lim = 60; pintar(); });
+    $("mas").addEventListener("click", function () { lim += 60; pintar(); });
+    $("pill").addEventListener("click", abrir);
+    $("fondo").addEventListener("click", cerrar);
+    $("env").addEventListener("click", enviar);
+    $("vac").addEventListener("click", function () { cart = {}; guardar(); pintar(); pintarCarrito(); });
+    iniciar();
+  })();
+  </script>
+</body>
+</html>
