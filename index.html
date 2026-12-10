@@ -4284,6 +4284,7 @@ document.addEventListener("DOMContentLoaded", function () {
           </div>
 
           <div style="margin-bottom: 12px;">
+            <button type="button" id="btn-cxp-dev-historial" class="btn btn-help" style="font-size: 11px; margin-right: 6px; border-color: #fdba74; color: #b45309;" onclick="window.RS.openDevolucionesHistorial()">↩ Historial de devoluciones</button>
             <button type="button" id="btn-toggle-cxp-summary" class="btn btn-help" style="font-size: 11px;" onclick="window.RS.toggleCxpResumen()">
               <svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="M16.71 13.88l.29.12"/></svg> <span id="cxp-summary-toggle-label">Ver Total a Pagar</span>
             </button>
@@ -7347,6 +7348,13 @@ document.addEventListener("DOMContentLoaded", function () {
               <div id="cxc-comb-summary" class="rs-comb-summary"></div>
             </div>
 
+            <div id="input-quick-abono-curbox" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+              <select id="input-quick-abono-cur" class="form-select" style="font-size:12px;font-weight:800;max-width:190px;">
+                <option value="USD">$ Dólares (USD)</option>
+                <option value="Bs">Bs Bolívares (VES)</option>
+              </select>
+              <div id="input-quick-abono-eq" style="flex-basis:100%;font-size:12.5px;font-weight:800;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:8px;padding:6px 10px;"></div>
+            </div>
             <div class="rs-abono-grid">
               <input type="number" step="0.01" inputmode="decimal" id="input-quick-abono-amt" placeholder="Monto $" class="form-input" style="font-weight: 800; color: #166534;">
               <input type="text" id="input-quick-abono-note" placeholder="Nota (Ej: Pago móvil)" class="form-input">
@@ -7519,6 +7527,21 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 
     <!-- MODAL: HISTORIAL CXP & ABONOS (PROVEEDORES) (NUEVO) -->
+    <div id="modal-dev-historial" class="modal-overlay" style="display: none;">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div>
+            <strong style="font-size: 14px;">↩ Historial de devoluciones</strong>
+            <p style="font-size: 11px; opacity: 0.9;">Cuentas por pagar a proveedores</p>
+          </div>
+          <button type="button" class="btn-icon-box" style="background: none; border: none; color: #ffffff; width: 28px; height: 28px;" onclick="document.getElementById('modal-dev-historial').style.display='none'">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="dev-hist-body"></div>
+      </div>
+    </div>
+
     <div id="modal-history-cxp" class="modal-overlay" style="display: none;">
       <div class="modal-box">
         <div class="modal-header">
@@ -7576,6 +7599,27 @@ document.addEventListener("DOMContentLoaded", function () {
             <p style="font-size: 10.5px; color: #475569; margin: 0 0 8px 0;">Inicia un nuevo ciclo con este proveedor desde cero. El ciclo actual se guarda como archivo y no se pierde.</p>
             <button type="button" id="btn-cxp-cuenta-nueva" class="btn btn-primary rs-abono-btn" style="background-color: #0052ff; border-color: #0052ff; font-weight: 800;">🆕 Cuenta Nueva</button>
           </div>
+
+          <details class="rs-acc" id="cxp-acc-dev">
+            <summary><span>↩ Devolución (error de pago o mercancía devuelta)</span><span class="rs-acc-count" id="cxp-dev-count">0</span></summary>
+            <div style="padding: 8px 4px;">
+              <select id="dev-cxp-tipo" class="form-select" style="margin-bottom: 6px; font-weight: 700;">
+                <option value="dinero">💵 Me devolvieron dinero (pagué de más o me equivoqué)</option>
+                <option value="deuda">📦 Devolución de mercancía / bajar la deuda</option>
+              </select>
+              <div id="dev-cxp-dinerobox">
+                <select id="dev-cxp-method" class="form-select" style="margin-bottom: 6px;"></select>
+                <select id="dev-cxp-cur" class="form-select" style="margin-bottom: 6px; font-weight: 800;">
+                  <option value="USD">$ Dólares (USD)</option>
+                  <option value="Bs">Bs Bolívares (VES)</option>
+                </select>
+              </div>
+              <input type="number" step="0.01" inputmode="decimal" id="dev-cxp-amt" placeholder="Monto de la devolución $" class="form-input" style="margin-bottom: 6px; font-weight: 800;">
+              <div id="dev-cxp-eq" style="font-size: 12px; font-weight: 800; color: #b45309; background: #fff7ed; border: 1px solid #fdba74; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px;"></div>
+              <input type="text" id="dev-cxp-note" placeholder="Motivo (Ej: pagué doble, mercancía dañada)" class="form-input" style="margin-bottom: 6px;">
+              <button type="button" id="btn-cxp-dev-guardar" class="btn btn-primary rs-abono-btn" style="background-color: #b45309; border-color: #b45309;">Registrar devolución</button>
+            </div>
+          </details>
 
           <details class="rs-acc" id="cxp-acc-payments">
             <summary><span><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Historial de Abonos / Pagos</span><span class="rs-acc-count" id="cxp-modal-payments-count">0</span></summary>
@@ -13906,6 +13950,7 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
                 <button class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;" onclick="window.RS.openCxpHistory('${item.id}')">
                   <span>👁️ Ver & Abonar</span>
                 </button>
+                <button type="button" class="btn-icon-box" title="Eliminar cuenta por pagar" style="width: 30px; height: 30px; color: #e11d48; display: inline-flex; margin-left: 6px; vertical-align: middle;" onclick="window.RS.eliminarCxp('${item.id}')">🗑️</button>
               </td>
             </tr>
           `;
@@ -17032,6 +17077,54 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
           renderProveedores();
         },
 
+        eliminarCxp: function (cxpId) {
+          const cxp = state.cxp.find(c => c.id === cxpId);
+          if (!cxp) return;
+          const nPag = (cxp.payments || []).length, nDev = (cxp.devoluciones || []).length;
+          let msg = `¿Eliminar la cuenta por pagar de "${cxp.providerName}" (${cxp.concept || "sin concepto"}) por ${formatUSD(cxp.totalAmount)}?`;
+          if (nPag || nDev) {
+            msg += `\n\nTiene ${nPag} pago(s) y ${nDev} devolución(es) registrados. También se eliminarán y sus movimientos se revertirán en Cuentas.`;
+            msg += `\nSi el dinero sí salió de tu banco, vuelve a registrar el pago en el proveedor correcto.`;
+          }
+          msg += `\n\nEsta acción no se puede deshacer.`;
+          if (!confirm(msg)) return;
+          if (window.rsCuentasRevertirCxp) window.rsCuentasRevertirCxp(cxpId);
+          state.cxp = state.cxp.filter(c => c.id !== cxpId);
+          if (state.activeCxpId === cxpId) {
+            state.activeCxpId = null;
+            const m = document.getElementById("modal-history-cxp"); if (m) m.style.display = "none";
+          }
+          saveState();
+          renderCxp();
+          showToast("Cuenta por pagar eliminada.", "success");
+        },
+
+        openDevolucionesHistorial: function () {
+          const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+          const rows = [];
+          state.cxp.forEach(c => (c.devoluciones || []).forEach(d => rows.push({ c: c, d: d })));
+          rows.sort((a, b) => (parseInt(String(b.d.id).slice(1, 14)) || 0) - (parseInt(String(a.d.id).slice(1, 14)) || 0));
+          const totDinero = rows.filter(r => r.d.tipo === "dinero").reduce((t, r) => t + (Number(r.d.amount) || 0), 0);
+          const totDeuda = rows.filter(r => r.d.tipo !== "dinero").reduce((t, r) => t + (Number(r.d.amount) || 0), 0);
+          const body = document.getElementById("dev-hist-body");
+          body.innerHTML = rows.length ? `
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; font-size: 11px; font-weight: 800;">
+              <span style="background: #fff7ed; border: 1px solid #fdba74; color: #b45309; padding: 6px 10px; border-radius: 10px;">💵 Dinero devuelto: ${formatUSD(totDinero)}</span>
+              <span style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 6px 10px; border-radius: 10px;">📦 Deuda reducida: ${formatUSD(totDeuda)}</span>
+            </div>` + rows.map(r => `
+            <div style="background-color: #fff7ed; border: 1px solid #fdba74; padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; font-size: 11px;">
+              <div style="display: flex; justify-content: space-between; gap: 8px; font-weight: 800;">
+                <span>🏭 ${esc(r.c.providerName)}</span>
+                <span style="color: #b45309;">− ${formatUSD(r.d.amount)}${r.d.original ? " (" + formatBS(r.d.original) + ")" : ""}</span>
+              </div>
+              <div style="color: #475569; font-size: 10px;">🧾 ${esc(r.c.concept || "Sin concepto")}</div>
+              <div style="color: #475569; font-size: 10px;">${r.d.tipo === "dinero" ? "💵 Dinero devuelto" : "📦 Mercancía devuelta (bajó la deuda)"}${r.d.method ? " · 💳 " + esc(r.d.method) : ""} · 🕒 ${esc(r.d.date)}</div>
+              <div style="color: #64748b; font-size: 10px;">${esc(r.d.note)}</div>
+            </div>`).join("")
+            : '<p style="color: #94a3b8; font-size: 12px; text-align: center; padding: 16px;">Todavía no hay devoluciones registradas.</p>';
+          document.getElementById("modal-dev-historial").style.display = "flex";
+        },
+
         // NUEVO: Alterna entre las vistas unificadas de Clientes / Proveedores
         switchClientesProveedoresTab: function (tab) {
           const viewClientes = document.getElementById("view-clientes");
@@ -17816,6 +17909,30 @@ ${det}
             </div>
           `).join("") || '<p style="color: #94a3b8; font-size: 11px;">No hay abonos registrados.</p>';
 
+          /* DEVOLUCION_CXP: lista de devoluciones + opciones de método */
+          (function () {
+            const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+            const devs = cxp.devoluciones || [];
+            const cnt = document.getElementById("cxp-dev-count"); if (cnt) cnt.textContent = devs.length;
+            if (devs.length) {
+              paymentsList.insertAdjacentHTML("afterbegin", devs.map(d => `
+                <div style="background-color: #fff7ed; border: 1px solid #fdba74; padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; font-size: 11px;">
+                  <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                    <span style="color: #b45309;">↩ ${d.tipo === "dinero" ? "Devolución de dinero" : "Devolución de mercancía / deuda"}: − ${formatUSD(d.amount)}${d.original ? " (" + formatBS(d.original) + ")" : ""}</span>
+                    <span style="color: #64748b; font-size: 10px;">🕒 ${esc(d.date)}</span>
+                  </div>
+                  <div style="color: #475569; font-size: 10px;">${d.method ? "💳 " + esc(d.method) + " — " : ""}${esc(d.note)}</div>
+                </div>`).join(""));
+            }
+            const ds = document.getElementById("dev-cxp-method"), ms = document.getElementById("input-quick-abono-cxp-method");
+            if (ds && ms && ds.options.length === 0) {
+              Array.from(ms.options).forEach(o => {
+                if (!o.value || o.value === METODO_PAGOS_COMBINADOS) return;
+                const op = document.createElement("option"); op.value = o.value; op.textContent = o.textContent; ds.appendChild(op);
+              });
+            }
+            if (window.rsDevCxpRefresh) window.rsDevCxpRefresh();
+          })();
           const _pPay = document.getElementById("cxp-modal-payments-count");
           if (_pPay) _pPay.textContent = (cxp.payments || []).length;
 
@@ -19975,7 +20092,7 @@ ${det}
             const db = firebase.firestore();
             const base = db.collection("preciosPublicos").doc(uid);
             const prev = R._ppMapa(uid);
-            const cur = {}, datos = {};
+            const cur = {}, datos = {}, extra = {};
             state.products.forEach(function (p) {
               const c = String(p.barcode == null ? "" : p.barcode).trim();
               const precio = Number(p.price);
@@ -19983,12 +20100,16 @@ ${det}
               const d = { n: String(p.name || "").slice(0, 120), p: Math.round(precio * 100) / 100, d: String(p.sizes || "").slice(0, 60) };
               cur[c] = R._ppHash(d.n + "|" + d.p + "|" + d.d);
               datos[c] = d;
+              extra[c] = [String(p.category || "").slice(0, 40), (Number(p.stock) > 0 ? 1 : 0)];
             });
             const nombre = String((state.config && state.config.name) || "").slice(0, 80);
             const tasa = Number(state.tasa) || 0;
-            const sigCab = "1|" + nombre + "|" + tasa;
+            const cfg = state.config || {};
+            const tel = String(cfg.phone || "").slice(0, 30), dir = String(cfg.address || "").slice(0, 140);
+            const logo = (typeof cfg.logo === "string" && cfg.logo.indexOf("data:image/") === 0 && cfg.logo.length <= 150000) ? cfg.logo : "";
+            const sigCab = "2|" + nombre + "|" + tasa + "|" + tel + "|" + dir + "|" + R._ppHash(logo);
             if (R._ppSigCab !== sigCab) {
-              await base.set({ activo: true, negocio: nombre, tasa: tasa, actualizado: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+              await base.set({ activo: true, negocio: nombre, tasa: tasa, tel: tel, dir: dir, logo: logo, actualizado: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
               R._ppSigCab = sigCab;
             }
             const acciones = Object.keys(cur).filter(function (c) { return prev[c] !== cur[c]; }).map(function (c) { return ["s", c]; })
@@ -20008,6 +20129,19 @@ ${det}
               hecho += trozo.length;
               if (mostrarAvance && total > 400) showToast("Publicando precios… " + hecho + " de " + total, "success");
             }
+            // Índice compacto del catálogo (página de precios y tienda web): [código, nombre, detalle, precio, categoría, disponible]
+            const nIdx = Object.keys(datos).length;
+            if (nIdx > 0 && nIdx <= 8000 && (!R._ppIdxT || Date.now() - R._ppIdxT > 60000)) {
+              const lista = Object.keys(datos).map(function (c) { return [c, datos[c].n, datos[c].d, datos[c].p, extra[c][0], extra[c][1]]; });
+              const sigIdx = R._ppHash(JSON.stringify(lista));
+              if (sigIdx !== R._ppIdxSig) {
+                R._ppIdxT = Date.now();
+                try {
+                  await base.collection("catalogo").doc("indice").set({ lista: lista, cantidad: nIdx, actualizado: firebase.firestore.FieldValue.serverTimestamp() });
+                  R._ppIdxSig = sigIdx;
+                } catch (e) { console.warn("Índice de catálogo no publicado:", e && e.code ? e.code : e); }
+              }
+            }
             if (total && mostrarAvance) showToast("Listo: " + total + " producto(s) publicados para tus clientes.", "success");
           } catch (e) {
             console.error("Precios para clientes:", e);
@@ -20017,8 +20151,169 @@ ${det}
             R._ppBusy = false;
           }
         },
+        // ===== PEDIDOS DE CLIENTES (llegan desde la página de precios: preciosPublicos/{negocio}/pedidos) =====
+        pwIniciar: function () {
+          const R = window.RS;
+          if (R._pwTimer) return;
+          const intento = function () {
+            try {
+              if (R._pwUnsub) return;
+              if (R._pwFallo && Date.now() - R._pwFallo < 300000) return; // si falló, espera 5 min
+              const uid = window.__RS_UID;
+              if (!uid || typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length || !firebase.auth().currentUser) return;
+              const link = document.querySelector('.nav-link[data-target="pos"]');
+              if (!link || link.style.display === "none") return; // sin permiso de Punto de Venta: no recibe pedidos
+              R._pwLista = []; R._pwPrimera = true;
+              R._pwUnsub = firebase.firestore().collection("preciosPublicos").doc(uid).collection("pedidos")
+                .where("estado", "in", ["nuevo", "en_caja"])
+                .onSnapshot(function (snap) {
+                  snap.docChanges().forEach(function (c) {
+                    const d = c.doc.data();
+                    if (c.type === "added" && !R._pwPrimera && d.estado === "nuevo") {
+                      showToast("🛍️ Nuevo pedido de " + String(d.cliente || "cliente").slice(0, 40), "success");
+                      try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (x) { /* sin vibración */ }
+                    }
+                  });
+                  R._pwPrimera = false;
+                  R._pwLista = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+                    .sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+                  R.pwPintar();
+                }, function (e) {
+                  console.warn("Pedidos de clientes:", e && e.code ? e.code : e);
+                  R._pwFallo = Date.now(); R._pwUnsub = null;
+                });
+            } catch (e) { console.warn("Pedidos de clientes:", e); R._pwFallo = Date.now(); }
+          };
+          R._pwTimer = setInterval(function () { intento(); try { R.pwVigilarCobro(); } catch (e) { /* se reintenta */ } }, 5000);
+          intento();
+        },
+        pwPintar: function () {
+          const R = window.RS;
+          const lista = R._pwLista || [];
+          const nuevos = lista.filter(function (p) { return p.estado === "nuevo"; }).length;
+          let b = document.getElementById("rs-pw-btn");
+          if (!b) {
+            b = document.createElement("button");
+            b.id = "rs-pw-btn"; b.type = "button";
+            b.style.cssText = "position:fixed;right:12px;bottom:84px;z-index:900;display:none;border:0;border-radius:999px;padding:11px 16px;color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,82,255,.45);";
+            b.onclick = function () { window.RS.pwAbrirModal(); };
+            document.body.appendChild(b);
+          }
+          if (!lista.length) b.style.display = "none";
+          else {
+            b.textContent = "🛍️ Pedidos de clientes (" + lista.length + ")";
+            b.style.background = nuevos ? "#0052ff" : "#64748b";
+            b.style.display = "block";
+          }
+          const m = document.getElementById("modal-pedidos-web");
+          if (m && m.style.display === "flex") R.pwRender();
+        },
+        pwAbrirModal: function () {
+          const R = window.RS;
+          if (!document.getElementById("modal-pedidos-web")) {
+            const m = document.createElement("div");
+            m.id = "modal-pedidos-web"; m.className = "modal-overlay"; m.style.display = "none";
+            m.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
+              '<div style="background:linear-gradient(135deg,#0b2a6f,#0052ff);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">' +
+              '<div style="font-weight:800;font-size:16px;">🛍️ Pedidos de clientes</div>' +
+              '<button type="button" id="pw-cerrar-x" aria-label="Cerrar" style="background:none;border:0;color:#fff;font-size:20px;">✕</button></div>' +
+              '<div id="pw-cuerpo" style="padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;"></div></div>';
+            document.body.appendChild(m);
+            document.getElementById("pw-cerrar-x").onclick = function () { m.style.display = "none"; };
+          }
+          document.getElementById("modal-pedidos-web").style.display = "flex";
+          R.pwRender();
+        },
+        pwRender: function () {
+          const R = window.RS;
+          const cuerpo = document.getElementById("pw-cuerpo");
+          if (!cuerpo) return;
+          cuerpo.innerHTML = "";
+          const lista = R._pwLista || [];
+          const mk = function (t, css, txt) { const e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+          if (!lista.length) { cuerpo.appendChild(mk("div", "text-align:center;color:#64748b;padding:20px;", "No hay pedidos pendientes.")); return; }
+          lista.forEach(function (p) {
+            const card = mk("div", "border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;");
+            const hora = p.ts ? new Date(p.ts).toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" }) : "";
+            const cab = mk("div", "display:flex;justify-content:space-between;gap:8px;align-items:baseline;");
+            cab.appendChild(mk("b", "font-size:15px;word-break:break-word;", "#" + (p.numero || "") + " · " + String(p.cliente || "Cliente").slice(0, 40)));
+            cab.appendChild(mk("span", "font-size:12px;color:#64748b;white-space:nowrap;", hora));
+            card.appendChild(cab);
+            if (p.estado === "en_caja") card.appendChild(mk("div", "font-size:12px;font-weight:700;color:#b45309;margin-top:2px;", "Ya fue abierto en caja"));
+            (p.items || []).forEach(function (it) {
+              const f = mk("div", "display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid #f1f5f9;");
+              f.appendChild(mk("span", "min-width:0;word-break:break-word;", (it.q || 1) + " × " + String(it.n || it.c || "Producto")));
+              f.appendChild(mk("span", "white-space:nowrap;", "$" + (Math.round((Number(it.p) || 0) * (Number(it.q) || 1) * 100) / 100).toFixed(2)));
+              card.appendChild(f);
+            });
+            card.appendChild(mk("div", "font-weight:900;text-align:right;margin-top:8px;", "Total referencial: $" + (Number(p.total) || 0).toFixed(2)));
+            const fila = mk("div", "display:flex;gap:8px;margin-top:10px;");
+            const ab = mk("button", "flex:1;padding:12px;border:0;border-radius:10px;background:#0052ff;color:#fff;font-weight:800;", "Abrir en caja");
+            ab.type = "button"; ab.onclick = function () { R.pwAbrir(p.id); };
+            const de = mk("button", "padding:12px 14px;border:1px solid #fecaca;color:#be123c;background:#fef2f2;border-radius:10px;font-weight:700;", "Descartar");
+            de.type = "button";
+            de.onclick = async function () {
+              if (!window.confirm("¿Descartar el pedido de " + String(p.cliente || "este cliente") + "? Desaparece de la lista.")) return;
+              await R.pwEstado(p.id, "descartado");
+            };
+            fila.appendChild(ab); fila.appendChild(de); card.appendChild(fila);
+            cuerpo.appendChild(card);
+          });
+        },
+        pwEstado: async function (id, estado) {
+          try {
+            await firebase.firestore().collection("preciosPublicos").doc(window.__RS_UID).collection("pedidos").doc(id).update({ estado: estado, estadoTs: Date.now() });
+            return true;
+          } catch (e) {
+            console.warn("Pedidos de clientes:", e);
+            showToast("No se pudo actualizar el pedido. Revisa las reglas de Firebase y tu internet.", "error");
+            return false;
+          }
+        },
+        pwAbrir: async function (id) {
+          const R = window.RS;
+          const ped = (R._pwLista || []).find(function (x) { return x.id === id; });
+          if (!ped) return;
+          if (ped.estado === "en_caja" && !window.confirm("Este pedido ya se abrió en caja. ¿Cargarlo de nuevo?")) return;
+          if (state.cart.length && !window.confirm("Ya hay productos en el pedido actual. ¿Agregar a ese pedido los productos de " + String(ped.cliente || "este cliente") + "?")) return;
+          const faltan = [], cambios = [];
+          (ped.items || []).forEach(function (it) {
+            const cod = String(it.c == null ? "" : it.c).trim();
+            const nom = String(it.n || cod || "Producto");
+            const prod = state.products.find(function (p) { return String(p.barcode == null ? "" : p.barcode).trim() === cod; });
+            if (!prod) { faltan.push(nom + " (no está en inventario)"); return; }
+            const antes = state.cart.find(function (i) { return i.id === prod.id; });
+            const q0 = antes ? antes.quantity : 0;
+            R.addToCart(prod.id);
+            const linea = state.cart.find(function (i) { return i.id === prod.id; });
+            if (!linea) { faltan.push(nom + " (sin stock)"); return; }
+            const q = Math.max(1, Number(it.q) || 1);
+            const fracc = R.esUnidadFraccionable(prod.unidadVenta);
+            const max = fracc ? prod.stock : rsMaxCantidadItem(linea, prod);
+            let nueva = q0 + q;
+            if (nueva > max) { nueva = max; faltan.push(nom + " (solo hay " + max + ")"); }
+            linea.quantity = fracc ? R.redondearCantidadFraccion(nueva) : nueva;
+            if (Math.abs((Number(it.p) || 0) - (Number(prod.price) || 0)) > 0.004) cambios.push(nom);
+          });
+          updateCartUI();
+          R._pwActual = { id: id, ult: (state.sales[0] || {}).id, n: state.sales.length };
+          R.pwEstado(id, "en_caja");
+          const mod = document.getElementById("modal-pedidos-web");
+          if (mod) mod.style.display = "none";
+          const link = document.querySelector('.nav-link[data-target="pos"]');
+          if (link) link.click();
+          showToast("Pedido #" + (ped.numero || "") + " de " + String(ped.cliente || "cliente").slice(0, 40) + " cargado. Revisa y cobra.", "success");
+          if (faltan.length) showToast("No se cargó completo: " + faltan.join("; "), "error");
+          if (cambios.length) showToast("Precio actualizado en caja: " + cambios.join(", "), "success");
+        },
+        pwVigilarCobro: function () {
+          const R = window.RS, a = R._pwActual;
+          if (!a) return;
+          if ((state.sales[0] || {}).id !== a.ult || state.sales.length > a.n) { R._pwActual = null; R.pwEstado(a.id, "cobrado"); }
+        },
         ppIniciar: function () {
           const R = window.RS;
+          try { R.pwIniciar(); } catch (e) { console.warn("Pedidos de clientes:", e); }
           if (R._ppTimer) return;
           R._ppTimer = setInterval(async function () {
             try {
@@ -20074,7 +20369,7 @@ ${det}
             activo = !!(s.exists && s.data().activo === true);
             R._ppFlag(uid, activo);
           } catch (e) { /* sin conexión: se usa lo guardado */ }
-          const nota = '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:10px;">Tus clientes escanean el QR y luego el código de barras de la prenda. Solo ven el <b>nombre y el precio de contado</b> (en $ y en Bs). <b>No ven costos, ganancias ni existencias.</b></div>';
+          const nota = '<div style="font-size:12px;color:#64748b;line-height:1.5;margin-top:10px;">Tus clientes escanean el QR y luego el código de barras del producto, o buscan por nombre y arman su pedido. Solo ven el <b>nombre y el precio de contado</b> (en $ y en Bs). <b>No ven costos, ganancias ni existencias.</b></div>';
           if (!activo) {
             cuerpo.innerHTML = '<div style="font-size:14px;color:#334155;line-height:1.5;">Activa este servicio para que tus clientes consulten los precios con su propio teléfono, sin pedirlos en caja.</div>' + nota +
               '<button type="button" id="pp-activar" style="width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#0052ff;color:#fff;font-weight:800;font-size:15px;">Activar y publicar mis precios</button>' +
@@ -20097,6 +20392,19 @@ ${det}
             '<button type="button" id="pp-copiar" style="padding:12px 14px;border:1px solid #0052ff;color:#0052ff;background:#eff6ff;border-radius:10px;font-weight:800;">Copiar enlace</button></div>' +
             '<button type="button" id="pp-apagar" style="width:100%;margin-top:10px;padding:11px;border:1px solid #fecaca;color:#be123c;background:#fef2f2;border-radius:10px;font-weight:700;">Desactivar el servicio</button>';
           document.getElementById("pp-enlace").textContent = enlace;
+          try {
+            const tUrl = new URL("tienda.html?n=" + encodeURIComponent(uid), location.href).href;
+            const bt = document.createElement("button"); bt.type = "button"; bt.textContent = "🛍️ Copiar enlace de mi tienda web";
+            bt.style.cssText = "width:100%;margin-top:10px;padding:12px;border:1px solid #047857;color:#047857;background:#ecfdf5;border-radius:10px;font-weight:800;";
+            bt.onclick = function () {
+              try { navigator.clipboard.writeText(tUrl).then(function () { showToast("Enlace de tu tienda copiado.", "success"); }, function () { showToast("No se pudo copiar el enlace.", "error"); }); }
+              catch (e) { showToast("No se pudo copiar el enlace.", "error"); }
+            };
+            cuerpo.appendChild(bt);
+            const av = document.createElement("div"); av.style.cssText = "font-size:11px;color:#64748b;margin-top:6px;line-height:1.4;";
+            av.textContent = "Tu tienda usa el teléfono, la dirección y el logo de Configuración. Los pedidos llegan por WhatsApp y a Pedidos de clientes.";
+            cuerpo.appendChild(av);
+          } catch (e) { /* sin tienda */ }
           document.getElementById("pp-copiar").onclick = function () {
             try { navigator.clipboard.writeText(enlace).then(function () { showToast("Enlace copiado.", "success"); }, function () { showToast("No se pudo copiar el enlace.", "error"); }); }
             catch (e) { showToast("No se pudo copiar el enlace.", "error"); }
@@ -23343,6 +23651,44 @@ ${state.config.name || 'RS Moda & Estilo'}
         };
 
         // Registrar Abono con Timestamp
+        /* ABONO_MONEDA: selector USD/Bs + equivalencia en vivo */
+        (function () {
+          const sel = document.getElementById("input-quick-abono-cur");
+          const amt = document.getElementById("input-quick-abono-amt");
+          const eq = document.getElementById("input-quick-abono-eq");
+          const met = document.getElementById("input-quick-abono-method");
+          const box = document.getElementById("input-quick-abono-curbox");
+          if (!sel || !amt || !eq || !met) return;
+          function refresh() {
+            const bs = sel.value === "Bs";
+            amt.placeholder = bs ? "Monto en Bs" : "Monto $";
+            if (box) box.style.display = met.value === METODO_PAGOS_COMBINADOS ? "none" : "flex";
+            const v = parseFloat(amt.value), t = Number(state.tasa) || 0;
+            if (!bs) {
+              if (!(t > 0)) { eq.textContent = "Se registra en dólares (USD)"; return; }
+              eq.textContent = v > 0 ? "Equivale a: " + formatBS(v * t) + " a tasa de " + t.toFixed(2) + " Bs"
+                                     : "Se registra en dólares (USD). Tasa: " + t.toFixed(2) + " Bs";
+              return;
+            }
+            if (!(t > 0)) { eq.textContent = "⚠ No hay tasa activa para convertir"; return; }
+            eq.textContent = v > 0 ? "Equivale a: " + formatUSD(v / t) + " a tasa de " + t.toFixed(2) + " Bs"
+                                   : "Escribe el monto en bolívares (Bs). Tasa: " + t.toFixed(2) + " Bs";
+          }
+          window.rsAbonoCurRefresh = refresh;
+          if (!sel._rsBound) {
+            sel._rsBound = true;
+            sel.addEventListener("change", refresh);
+            amt.addEventListener("input", refresh);
+            met.addEventListener("change", function () {
+              const v = met.value;
+              if (v === "Efectivo Bs" || v === "Pago Móvil (VES)") sel.value = "Bs";
+              else if (v === "Efectivo USD" || v === "Zelle") sel.value = "USD";
+              refresh();
+            });
+          }
+          refresh();
+        })();
+
         document.getElementById("btn-save-quick-abono").onclick = function () {
           if (!state.activeCxCId) return;
           const cxc = state.cxc.find(c => c.id === state.activeCxCId);
@@ -23367,12 +23713,28 @@ ${state.config.name || 'RS Moda & Estilo'}
             partesComb = leido.partes;
           }
 
+          /* ABONO_MONEDA: si el monto se escribió en Bs, se convierte a USD con la tasa activa */
+          let abonoBs = null, abonoTasa = null;
+          const curSelAb = document.getElementById("input-quick-abono-cur");
+          if (!partesComb && curSelAb && curSelAb.value === "Bs" && val > 0) {
+            if (methodInput.value === "Efectivo USD" || methodInput.value === "Zelle") {
+              alert("«" + methodInput.value + "» se registra en dólares. Cambia la moneda a USD o elige un método en Bs.");
+              return;
+            }
+            const tAb = Number(state.tasa) || 0;
+            if (!(tAb > 0)) { alert("No hay una tasa de cambio activa para convertir los Bs a dólares."); return; }
+            abonoBs = Math.round(val * 100) / 100;
+            abonoTasa = tAb;
+            val = Math.round((abonoBs / tAb + 1e-9) * 100) / 100;
+          }
+
           if (!val || val <= 0) {
             alert("Ingresa un monto de abono válido.");
             return;
           }
 
           const pending = cxc.totalAmount - cxc.paidAmount;
+          if (abonoBs !== null && Math.abs(val - pending) <= 0.01) val = pending; // evita residuos por redondeo al saldar en Bs
           if (val > pending + 0.005) {
             alert("El monto ingresado excede el saldo pendiente ($" + pending.toFixed(2) + ")");
             return;
@@ -23390,6 +23752,11 @@ ${state.config.name || 'RS Moda & Estilo'}
             note: noteInput.value.trim() || (partesComb ? "Abono con pagos combinados" : "Abono realizado")
           };
           if (partesComb) nuevoAbonoCxc.parts = partesComb;
+          else if (abonoBs !== null) {
+            // Misma estructura que los pagos combinados: el historial muestra "Bs X → $Y" y Cuentas acredita los Bs exactos
+            nuevoAbonoCxc.parts = [{ method: methodInput.value, currency: "Bs", original: abonoBs, usd: val, rate: abonoTasa, reference: "" }];
+            nuevoAbonoCxc.currency = "Bs"; nuevoAbonoCxc.amountBs = abonoBs; nuevoAbonoCxc.rate = abonoTasa;
+          }
           cxc.payments.unshift(nuevoAbonoCxc);
 
           saveState();
@@ -23398,7 +23765,9 @@ ${state.config.name || 'RS Moda & Estilo'}
           amtInput.value = "";
           noteInput.value = "";
           methodInput.value = "";
+          if (curSelAb) curSelAb.value = "USD";
           window.RS.abonoCombReset("cxc");
+          if (window.rsAbonoCurRefresh) window.rsAbonoCurRefresh();
           showToast("Abono registrado. Toca «📄 Imprimir Recibo / PDF» para generar el comprobante.", "success");
         };
 
@@ -23414,6 +23783,11 @@ ${state.config.name || 'RS Moda & Estilo'}
               return;
             }
             window.RS.rellenarMontoSaldoCompleto("input-quick-abono-amt", cxc.totalAmount - cxc.paidAmount, "input-quick-abono-method");
+            const csAb = document.getElementById("input-quick-abono-cur");
+            if (csAb && csAb.value === "Bs" && Number(state.tasa) > 0) {
+              document.getElementById("input-quick-abono-amt").value = (Math.round((cxc.totalAmount - cxc.paidAmount) * state.tasa * 100) / 100).toFixed(2);
+            }
+            if (window.rsAbonoCurRefresh) window.rsAbonoCurRefresh();
           };
         }
 
@@ -23665,6 +24039,72 @@ ${state.config.name || 'RS Moda & Estilo'}
         };
 
         // NUEVO: Botón "Liquidar Completo" — rellena Monto $ con el saldo pendiente exacto
+        /* DEVOLUCION_CXP: registrar devolución (dinero devuelto por el proveedor, o mercancía devuelta que baja la deuda) */
+        (function () {
+          const $d = id => document.getElementById(id);
+          const r2d = n => Math.round(n * 100) / 100;
+          function refresh() {
+            const tipo = $d("dev-cxp-tipo").value, cur = $d("dev-cxp-cur").value, v = parseFloat($d("dev-cxp-amt").value), t = Number(state.tasa) || 0;
+            $d("dev-cxp-dinerobox").style.display = tipo === "dinero" ? "block" : "none";
+            const bs = tipo === "dinero" && cur === "Bs";
+            $d("dev-cxp-amt").placeholder = bs ? "Monto de la devolución en Bs" : "Monto de la devolución $";
+            let txt = tipo === "dinero"
+              ? "El dinero vuelve a tu cuenta y la deuda pagada baja (el saldo pendiente sube)."
+              : "No mueve dinero: baja el total de la deuda porque devolvimos mercancía.";
+            if (v > 0 && t > 0) txt += bs ? "  Equivale a: " + formatUSD(v / t) + " a tasa de " + t.toFixed(2) + " Bs" : "  Equivale a: " + formatBS(v * t) + " a tasa de " + t.toFixed(2) + " Bs";
+            $d("dev-cxp-eq").textContent = txt;
+          }
+          window.rsDevCxpRefresh = refresh;
+          ["dev-cxp-tipo", "dev-cxp-cur"].forEach(id => $d(id).addEventListener("change", refresh));
+          $d("dev-cxp-amt").addEventListener("input", refresh);
+          $d("btn-cxp-dev-guardar").onclick = function () {
+            if (!state.activeCxpId) return;
+            const cxp = state.cxp.find(c => c.id === state.activeCxpId);
+            if (!cxp) return;
+            const tipo = $d("dev-cxp-tipo").value;
+            let val = parseFloat($d("dev-cxp-amt").value);
+            if (!val || val <= 0) { alert("Ingresa el monto de la devolución."); return; }
+            const rec = {
+              id: "d" + Date.now() + Math.random().toString(36).slice(2, 6),
+              tipo: tipo,
+              date: getNowFormatted(),
+              note: $d("dev-cxp-note").value.trim() || (tipo === "dinero" ? "Devolución de dinero" : "Devolución de mercancía")
+            };
+            if (tipo === "dinero") {
+              const met = $d("dev-cxp-method").value, cur = $d("dev-cxp-cur").value;
+              if (!met) { alert("Elige el método por el que te devolvieron el dinero."); return; }
+              let usd = val, bsv = null, rate = null;
+              if (cur === "Bs") {
+                const t = Number(state.tasa) || 0;
+                if (!(t > 0)) { alert("No hay una tasa de cambio activa para convertir los Bs a dólares."); return; }
+                bsv = r2d(val); rate = t; usd = r2d(bsv / t);
+              }
+              if (usd > cxp.paidAmount + 0.005) { alert("No puedes devolver más de lo que se ha pagado ($" + cxp.paidAmount.toFixed(2) + ")."); return; }
+              if (Math.abs(usd - cxp.paidAmount) <= 0.01) usd = cxp.paidAmount;
+              if (!confirm("¿Registrar devolución de " + formatUSD(usd) + (bsv !== null ? " (" + formatBS(bsv) + ")" : "") + " por " + met + "?\nEl dinero se sumará a la cuenta y la deuda pendiente aumentará.")) return;
+              cxp.paidAmount = Math.max(0, r2d(cxp.paidAmount - usd));
+              rec.amount = usd; rec.method = met; rec.currency = cur;
+              if (bsv !== null) { rec.original = bsv; rec.rate = rate; }
+            } else {
+              const pending = cxp.totalAmount - cxp.paidAmount;
+              if (val > pending + 0.005) { alert("La devolución no puede ser mayor al saldo pendiente ($" + pending.toFixed(2) + ")."); return; }
+              if (Math.abs(val - pending) <= 0.01) val = pending;
+              if (!confirm("¿Bajar la deuda en " + formatUSD(val) + " por devolución de mercancía?")) return;
+              cxp.totalAmount = r2d(cxp.totalAmount - val);
+              rec.amount = val;
+            }
+            if (!cxp.devoluciones) cxp.devoluciones = [];
+            cxp.devoluciones.unshift(rec);
+            saveState();
+            renderCxp();
+            window.RS.openCxpHistory(cxp.id);
+            $d("dev-cxp-amt").value = ""; $d("dev-cxp-note").value = "";
+            refresh();
+            showToast("Devolución registrada.", "success");
+          };
+          refresh();
+        })();
+
         const btnCxpCobrarCompleto = document.getElementById("btn-cxp-cobrar-completo");
         if (btnCxpCobrarCompleto) {
           btnCxpCobrarCompleto.onclick = function () {
@@ -33336,6 +33776,14 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
     }
     pagos(cxc, "c", "in", "cxc", "Abono CxC · ", function (c) { return c.clientName || c.name || c.client || c.customerName || "cliente"; });
     pagos(cxp, "p", "out", "cxp", "Pago a proveedor · ", function (c) { return c.providerName || c.name || c.provider || c.supplierName || "proveedor"; });
+    cxp.forEach(function (c) {
+      if (!c || !Array.isArray(c.devoluciones)) return;
+      c.devoluciones.forEach(function (d) {
+        if (!d || d.tipo !== "dinero" || !d.id) return;
+        out.push({ key: "pd:" + c.id + "|" + d.id, kind: "pd", dir: "in", src: "cxp", desc: "Devolución de proveedor · " + (c.providerName || c.name || "proveedor"),
+          parts: [{ k: 0, met: d.method, usd: num(d.amount), orig: num(d.original), cur: d.currency, rate: num(d.rate) || t }] });
+      });
+    });
     return out;
   }
 
@@ -33394,6 +33842,19 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
     } catch (e) { console.error("Cuentas:", e); }
     finally { escaneando = false; }
   }
+  window.rsCuentasRevertirCxp = function (cid) {
+    try {
+      D = cargar();
+      var n = 0, p1 = "p:" + cid + "|", p2 = "pd:" + cid + "|";
+      D.movs.slice().forEach(function (m) {
+        if (m.rev || m.src !== "cxp" || !m.ref) return;
+        if (m.ref.indexOf(p1) !== 0 && m.ref.indexOf(p2) !== 0) return;
+        m.rev = true; n++;
+        D.movs.push({ id: uid("m"), acc: m.acc, dir: m.dir === "in" ? "out" : "in", amt: m.amt, usd: m.usd, desc: "Reverso (cuenta por pagar eliminada): " + m.desc, ts: new Date().toISOString(), src: "reverso", ref: m.ref + "#rev", meth: m.meth, rev: true });
+      });
+      if (n) { guardar(); if (vistaActiva()) render(); }
+    } catch (e) { console.error("Cuentas:", e); }
+  };
   function programar() { if (timer) return; timer = setTimeout(function () { timer = null; escanear(); }, 120); }
   function enganchar() {
     var obj = window.__RS_STORAGE_FALLBACK ? window.localStorage : Storage.prototype;
@@ -33536,17 +33997,34 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
   function formMov(dir) {
     var sal = dir === "out";
     modal("<h3>" + (sal ? "Registrar salida de dinero" : "Registrar entrada de dinero") + '</h3><div class="rsxc-f"><label>' + (sal ? "Sale de la cuenta" : "Entra a la cuenta") + '</label><select id="rm-a">' + opcionesCuentas("") + '</select></div>' +
-      '<div class="rsxc-f"><label>Monto (en la moneda de la cuenta)</label><input id="rm-m" type="number" step="0.01" min="0" inputmode="decimal"></div>' +
+      '<div class="rsxc-f"><label id="rm-lbl">Monto</label><div style="display:flex;gap:8px;align-items:center;"><span id="rm-cur" style="flex:none;min-width:54px;text-align:center;font-weight:900;font-size:14px;padding:9px 10px;border-radius:10px;background:#0f172a;color:#fff;">—</span><input id="rm-m" type="number" step="0.01" min="0" inputmode="decimal" style="flex:1;font-weight:800;font-size:15px;"></div><p id="rm-eq" style="margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.45;white-space:pre-line;"></p></div>' +
       '<div class="rsxc-f"><label>' + (sal ? "Motivo / a quién se pagó" : "Concepto") + '</label><input id="rm-d" maxlength="80" placeholder="' + (sal ? "Ej: Pago a proveedor, alquiler, comisión" : "Ej: Depósito") + '"></div>' +
       '<div class="rsxc-f"><label>Nota / referencia (opcional)</label><input id="rm-n" maxlength="120" placeholder="Ej: ref. 004512, factura 123"></div>' +
       '<div class="rsxc-actions"><button class="rsxc-btn p" id="rm-ok">Registrar</button><button class="rsxc-btn" id="rm-x">Cancelar</button></div>');
     $("rm-x").onclick = cerrarModal;
+    /* MONEDA_CUENTA: deja claro en qué moneda se registra y muestra la referencia en la otra (no altera el saldo) */
+    function rmActualizar() {
+      var a = cuenta($("rm-a").value), t = tasa(), m = num($("rm-m").value), bs = !!a && a.currency === "Bs";
+      var b = $("rm-cur");
+      b.textContent = a ? (bs ? "Bs" : "USD") : "—";
+      b.style.background = !a ? "#0f172a" : (bs ? "#b45309" : "#15803d");
+      $("rm-lbl").textContent = !a ? "Monto" : (sal ? "Monto que SALE en " : "Monto que ENTRA en ") + (bs ? "Bolívares (Bs)" : "Dólares (USD)");
+      $("rm-m").placeholder = !a ? "" : (bs ? "Ej: 1500.00 Bs" : "Ej: 25.00 USD");
+      if (!a) { $("rm-eq").textContent = ""; return; }
+      if (!(t > 0)) { $("rm-eq").textContent = "Sin tasa activa: no se puede mostrar la referencia en " + (bs ? "USD" : "Bs") + "."; return; }
+      var otra = bs ? "USD" : "Bs", eqv = bs ? r2((m > 0 ? m : 0) / t) : r2((m > 0 ? m : 0) * t);
+      $("rm-eq").textContent = (m > 0 ? fmt(m, a.currency) + "  ≈  " + fmt(eqv, otra) : "Escribe el monto: aquí verás su equivalente en " + (bs ? "dólares (USD)" : "bolívares (Bs)"))
+        + "\nTasa: " + fmtN(t) + " Bs/$ · El saldo de la cuenta se mueve en " + (bs ? "Bs" : "USD") + ".";
+    }
+    $("rm-a").onchange = $("rm-a").oninput = rmActualizar;
+    $("rm-m").oninput = rmActualizar;
+    rmActualizar();
     $("rm-ok").onclick = function () {
       var a = cuenta($("rm-a").value), m = r2(num($("rm-m").value));
       if (!a || !(m > 0)) { toast("Elige cuenta y monto válido", "error"); return; }
       D = cargar();
       D.movs.push({ id: uid("m"), acc: a.id, dir: sal ? "out" : "in", amt: m, usd: a.currency === "Bs" ? r2(m / (tasa() || 1)) : m, desc: $("rm-d").value.trim() || (sal ? "Salida de dinero" : "Entrada de dinero"), note: $("rm-n").value.trim(), ts: new Date().toISOString(), src: "manual", ref: "manual" });
-      guardar(); cerrarModal(); render(); toast(sal ? "Salida registrada" : "Entrada registrada");
+      guardar(); cerrarModal(); render(); toast((sal ? "Salida registrada: " : "Entrada registrada: ") + fmt(m, a.currency));
     };
   }
   function formTransf() {
