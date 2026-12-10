@@ -10,7 +10,7 @@
   <title>Consulta de precios</title>
   <style>
     :root { --azul:#0052ff; --azul-osc:#0b2a6f; --txt:#0f172a; --suave:#64748b; --borde:#e2e8f0; --fondo:#f1f5f9; --ok:#047857; --mal:#be123c; }
-    @media (prefers-color-scheme: dark) { :root { --txt:#e5edff; --suave:#9fb0cf; --borde:#243556; --fondo:#0b1220; } body { background:var(--fondo); } .card { background:#111c33 !important; } input { background:#0b1220 !important; color:var(--txt) !important; } }
+    @media (prefers-color-scheme: dark) { :root { --txt:#e5edff; --suave:#9fb0cf; --borde:#243556; --fondo:#0b1220; } body { background:var(--fondo); } .card { background:#111c33 !important; } input { background:#0b1220 !important; color:var(--txt) !important; } .sug button { color:var(--txt) !important; } }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin:0; padding:0; }
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--txt); min-height:100vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -22,43 +22,83 @@
     .btn { width:100%; border:0; border-radius:14px; padding:15px; font-size:16px; font-weight:800; background:var(--azul); color:#fff; }
     .btn.sec { background:#eff6ff; color:var(--azul); border:1px solid #bfdbfe; }
     .btn:disabled { opacity:.6; }
-    #lector { width:100%; border-radius:12px; overflow:hidden; background:#000; display:none; margin-bottom:10px; }
+    #visor { position:relative; display:none; margin-bottom:10px; border-radius:12px; overflow:hidden; background:#000; }
+    #lector { width:100%; }
+    #lector video { width:100% !important; height:min(50vh,360px) !important; object-fit:cover; display:block; }
+    .guia { position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+    .guia i { display:block; position:relative; width:86%; height:42%; border:2px solid rgba(255,255,255,.95); border-radius:12px; box-shadow:0 0 0 999px rgba(0,0,0,.45); }
+    .guia i:after { content:""; position:absolute; left:6%; right:6%; top:50%; height:2px; background:#ef4444; animation:lin 1.6s ease-in-out infinite alternate; }
+    @keyframes lin { from { top:12%; } to { top:88%; } }
+    .guia span { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:#fff; font-size:12px; text-shadow:0 1px 3px #000; }
+    #btn-luz { position:absolute; top:8px; right:8px; display:none; width:42px; height:42px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:20px; }
     .fila { display:flex; gap:8px; margin-top:10px; }
     input { flex:1; min-width:0; padding:13px; font-size:16px; border:1px solid #cbd5e1; border-radius:12px; }
     .msg { font-size:14px; text-align:center; color:var(--suave); padding:6px 4px; }
     .msg.err { color:var(--mal); font-weight:700; }
+    .sug { display:none; margin-top:8px; border:1px solid var(--borde); border-radius:12px; overflow:hidden; }
+    .sug button { display:flex; width:100%; justify-content:space-between; gap:10px; text-align:left; padding:11px 12px; border:0; border-bottom:1px solid var(--borde); background:transparent; font-size:14px; color:var(--txt); }
+    .sug button:last-child { border-bottom:0; }
+    .sug span { min-width:0; word-break:break-word; }
+    .sug small { display:block; color:var(--suave); font-size:11px; }
+    .sug b { white-space:nowrap; color:var(--azul); }
     .res { text-align:center; }
     .res .nom { font-size:18px; font-weight:800; margin:0 0 4px; word-break:break-word; }
-    .res .det { font-size:13px; color:var(--suave); margin-bottom:10px; }
+    .res .det { font-size:13px; color:var(--suave); margin-bottom:10px; word-break:break-word; }
     .res .usd { font-size:44px; font-weight:900; color:var(--azul); line-height:1.1; }
     .res .bs { font-size:22px; font-weight:800; color:var(--ok); margin-top:4px; }
     .res .nota { font-size:11px; color:var(--suave); margin-top:10px; }
+    .q { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; }
+    .q button { width:44px; height:44px; border-radius:12px; border:1px solid #bfdbfe; background:#eff6ff; color:var(--azul); font-size:22px; font-weight:800; }
+    .q b { min-width:30px; font-size:20px; text-align:center; }
+    .q.peq { margin:0; gap:6px; } .q.peq button { width:34px; height:34px; font-size:18px; } .q.peq b { min-width:22px; font-size:15px; }
+    .lin { display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--borde); font-size:14px; }
+    .lin .t { flex:1; min-width:0; word-break:break-word; } .lin .t small { display:block; color:var(--suave); font-size:12px; }
+    .tot { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:12px 0 10px; font-size:18px; font-weight:900; }
+    .tot small { display:block; font-size:14px; color:var(--ok); text-align:right; }
     .hist { font-size:13px; }
     .hist div { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--borde); }
     .hist div:last-child { border-bottom:0; }
-    .pie { text-align:center; font-size:11px; color:var(--suave); padding:6px 14px 20px; }
+    .ok-box { text-align:center; border-color:#6ee7b7; }
+    .ok-box h2 { margin:0 0 6px; font-size:18px; color:var(--ok); } .ok-box .cod { font-size:30px; font-weight:900; letter-spacing:2px; color:var(--azul); }
+    #barra { position:fixed; left:0; right:0; bottom:0; z-index:20; display:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background:var(--azul-osc); color:#fff; font-size:14px; font-weight:700; }
+    #barra button { border:0; border-radius:12px; padding:11px 16px; font-weight:800; font-size:15px; background:#fff; color:var(--azul); }
+    .pie { text-align:center; font-size:11px; line-height:1.45; color:var(--suave); padding:6px 14px calc(96px + env(safe-area-inset-bottom, 0px)); overflow-wrap:anywhere; }
   </style>
 </head>
 <body>
   <header>
     <div style="font-size:30px">🏷️</div>
     <h1 id="negocio">Consulta de precios</h1>
-    <p>Escanea el código de barras de la prenda y mira su precio</p>
+    <p>Escanea el código del producto o búscalo por nombre y mira su precio</p>
   </header>
   <main>
     <div class="card" id="panel-escaner">
-      <div id="lector"></div>
+      <div id="visor">
+        <div id="lector"></div>
+        <div class="guia"><i></i><span>Centra el código dentro del recuadro</span></div>
+        <button type="button" id="btn-luz" aria-label="Linterna">🔦</button>
+      </div>
       <button type="button" class="btn" id="btn-camara">📷 Escanear producto</button>
       <div class="fila">
-        <input type="text" id="codigo" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="O escribe el código">
+        <input type="text" id="codigo" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe el nombre o el código">
         <button type="button" class="btn sec" id="btn-buscar" style="width:auto;padding:0 18px;">Buscar</button>
       </div>
+      <div class="sug" id="sug"></div>
       <div class="msg" id="estado">Cargando…</div>
     </div>
     <div class="card res" id="resultado" style="display:none;"></div>
+    <div class="card" id="carrito" style="display:none;"></div>
+    <div class="card" id="form-pedido" style="display:none;">
+      <b style="font-size:15px;">Enviar mi lista a caja</b>
+      <div class="fila"><input type="text" id="cliente" maxlength="40" autocomplete="off" placeholder="Tu nombre o número de turno"></div>
+      <button type="button" class="btn" id="btn-enviar" style="margin-top:10px;">Enviar pedido</button>
+      <div class="msg" id="msg-pedido"></div>
+    </div>
+    <div class="card ok-box" id="exito" style="display:none;"></div>
     <div class="card hist" id="historial" style="display:none;"><b style="font-size:13px;">Últimos que consultaste</b><div id="hist-lista" style="display:block;"></div></div>
   </main>
-  <p class="pie">Precios de contado, solo como referencia. Pueden cambiar sin previo aviso.</p>
+  <p class="pie">Precios de contado, solo como referencia. Pueden cambiar sin previo aviso. Tu lista no es una factura: el cobro final se hace en caja.</p>
+  <div id="barra"><span id="barra-txt"></span><button type="button" id="btn-ver">Ver lista</button></div>
 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -76,14 +116,44 @@
     var $ = function (id) { return document.getElementById(id); };
     var negocioId = (new URLSearchParams(location.search).get("n") || "").trim();
     var db = null, base = null, cab = null, scanner = null, ultCod = "", ultT = 0, buscando = false, historial = [];
+    var cat = null, catMap = null, cargandoCat = null, busq = 0, tmr = null;
+    var carrito = [], cantSel = 1, enviando = false, ultEnvio = 0, pedidoId = null, intento = false, track = null, luz = false;
+    var LS = "rsCarrito_" + negocioId;
 
+    function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
     function estado(t, err) { var e = $("estado"); e.textContent = t; e.className = "msg" + (err ? " err" : ""); }
+    function r2(n) { return Math.round(n * 100) / 100; }
     function bs(n) { return "Bs. " + Number(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function usd(n) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function tasa() { return Number(cab && cab.tasa) || 0; }
+    function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function vibrar() { try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {} }
 
     function bloquear(msg) {
       $("btn-camara").disabled = true; $("btn-buscar").disabled = true; $("codigo").disabled = true;
       estado(msg, true);
+    }
+
+    /* ---------- Normalización de códigos (espacios, UPC-A/EAN-13, ceros iniciales) ---------- */
+    function variantes(crudo) {
+      var b = String(crudo || "").replace(/[\u0000-\u001f\u007f]+/g, "").trim().replace(/\s+/g, " ");
+      var s = b.replace(/\s/g, ""), l = [];
+      function add(x) { if (x && x.length <= 60 && l.indexOf(x) < 0) l.push(x); }
+      add(s); add(b);
+      if (/^\d+$/.test(s)) {
+        if (s.length === 12) add("0" + s);
+        if (s.length === 13 && s.charAt(0) === "0") add(s.slice(1));
+        add(s.replace(/^0+/, ""));
+        if (s.length >= 8 && s.length < 13) add(("0000000000000" + s).slice(-13));
+      } else { add(s.toUpperCase()); }
+      return l;
+    }
+    function deQR(t) {
+      t = String(t || "").trim();
+      if (/^https?:\/\//i.test(t)) {
+        try { var u = new URL(t); return u.searchParams.get("c") || u.searchParams.get("codigo") || u.pathname.split("/").filter(Boolean).pop() || t; } catch (e) {}
+      }
+      return t;
     }
 
     async function iniciar() {
@@ -97,56 +167,215 @@
         if (!snap.exists || snap.data().activo !== true) { bloquear("Este servicio no está disponible por ahora. Pregunta el precio en caja."); return; }
         cab = snap.data();
         if (cab.negocio) { $("negocio").textContent = String(cab.negocio).slice(0, 80); document.title = "Precios · " + String(cab.negocio).slice(0, 60); }
-        estado("Listo. Escanea el código de barras de la prenda.", false);
+        cargarCarrito(); pintarCarrito();
+        estado("Listo. Escanea un producto o escribe su nombre o código.", false);
       } catch (e) {
         bloquear("No se pudo conectar. Revisa tu internet e inténtalo otra vez.");
       }
     }
 
-    function pintarResultado(p, codigo) {
-      var tasa = Number(cab && cab.tasa) || 0;
-      var r = $("resultado");
-      r.innerHTML = "";
-      var n = document.createElement("p"); n.className = "nom"; n.textContent = p.n || "Producto"; r.appendChild(n);
-      var d = document.createElement("div"); d.className = "det"; d.textContent = (p.d ? p.d + " · " : "") + "Código " + codigo; r.appendChild(d);
-      var u = document.createElement("div"); u.className = "usd"; u.textContent = usd(p.p); r.appendChild(u);
-      if (tasa > 0) { var b = document.createElement("div"); b.className = "bs"; b.textContent = bs(p.p * tasa); r.appendChild(b); }
-      var nt = document.createElement("div"); nt.className = "nota"; nt.textContent = "Precio de contado"; r.appendChild(nt);
+    /* ---------- Catálogo para buscar por nombre (índice compacto o colección items) ---------- */
+    function armar(l) {
+      cat = []; catMap = {};
+      l.forEach(function (a) {
+        if (typeof a[3] !== "number") return;
+        var x = { c: String(a[0]), n: String(a[1] || ""), d: String(a[2] || ""), p: a[3] };
+        x.k = norm(x.n + " " + x.c + " " + x.d);
+        cat.push(x); catMap[x.c] = x;
+      });
+    }
+    function cargarCatalogo() {
+      if (cat) return Promise.resolve();
+      if (cargandoCat) return cargandoCat;
+      var ver = String((cab && (cab.v || (cab.actualizado && cab.actualizado.seconds) || cab.actualizado)) || "");
+      var key = "rsCat_" + negocioId;
+      try {
+        var c = JSON.parse(localStorage.getItem(key) || "null");
+        if (c && c.ver === ver && Date.now() - c.t < 1800000) { armar(c.l); return Promise.resolve(); }
+      } catch (e) {}
+      cargandoCat = (async function () {
+        var l = [];
+        try { var ix = await base.collection("catalogo").doc("indice").get(); if (ix.exists && Array.isArray(ix.data().lista)) l = ix.data().lista; } catch (e) {}
+        if (!l.length) {
+          var s = await base.collection("items").get();
+          s.forEach(function (d) { var x = d.data(), c; try { c = decodeURIComponent(d.id); } catch (e) { c = d.id; } l.push([c, x.n || "", x.d || "", x.p]); });
+        }
+        armar(l);
+        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), ver: ver, l: l })); } catch (e) {}
+      })();
+      cargandoCat.catch(function () { cargandoCat = null; });
+      return cargandoCat;
+    }
+
+    async function buscarTexto(q, forzar) {
+      var s = $("sug"), t = norm(q);
+      if (t.length < 2) { s.innerHTML = ""; s.style.display = "none"; return; }
+      var mi = ++busq;
+      if (!cat) estado("Cargando productos…", false);
+      try { await cargarCatalogo(); } catch (e) { estado("La búsqueda por nombre no está disponible ahora. Usa el código o pregunta en caja.", true); return; }
+      if (mi !== busq) return;
+      var tk = t.split(" ");
+      var r = cat.filter(function (x) { return tk.every(function (w) { return x.k.indexOf(w) > -1; }); });
+      r.sort(function (a, b) { return (b.k.indexOf(t) === 0) - (a.k.indexOf(t) === 0) || a.n.localeCompare(b.n); });
+      s.innerHTML = "";
+      if (!r.length) { s.style.display = "none"; if (forzar) estado("No encontramos “" + q.trim().slice(0, 40) + "”. Prueba con otra palabra o pregunta en caja.", true); return; }
+      r.slice(0, 8).forEach(function (p) {
+        var b = el("button"); b.type = "button";
+        var a = el("span", null, p.n || "Producto"); a.appendChild(el("small", null, (p.d ? p.d + " · " : "") + p.c));
+        b.appendChild(a); b.appendChild(el("b", null, usd(p.p)));
+        b.onclick = function () { s.style.display = "none"; $("codigo").value = ""; seleccionar(p); estado("Elegido. Agrégalo a tu lista o busca otro producto.", false); };
+        s.appendChild(b);
+      });
+      s.style.display = "block";
+      estado(r.length > 8 ? "Mostrando 8 de " + r.length + ". Escribe más para afinar." : "Toca el producto correcto.", false);
+    }
+
+    async function buscarExacto(vs) {
+      var i;
+      if (catMap) for (i = 0; i < vs.length; i++) if (catMap[vs[i]]) return catMap[vs[i]];
+      for (i = 0; i < vs.length; i++) {
+        var s = await base.collection("items").doc(encodeURIComponent(vs[i])).get();
+        if (s.exists && typeof s.data().p === "number") return Object.assign({ c: vs[i] }, s.data());
+      }
+      return null;
+    }
+
+    async function consultar(crudo, manual) {
+      var vs = variantes(crudo), seguir = false;
+      if (!vs.length || buscando || !base) return;
+      buscando = true; estado("Buscando…", false);
+      try {
+        var p = await buscarExacto(vs);
+        if (p) { $("sug").style.display = "none"; seleccionar(p); estado("Encontrado. Agrégalo a tu lista o escanea otro producto.", false); vibrar(); }
+        else if (manual) { seguir = true; }
+        else { $("resultado").style.display = "none"; estado("No encontramos el código " + vs[0] + ". Intenta de nuevo, búscalo por nombre o pregunta en caja.", true); }
+      } catch (e) {
+        estado("No se pudo consultar. Revisa tu internet e inténtalo otra vez.", true);
+      } finally { buscando = false; }
+      if (seguir) buscarTexto(crudo, true);
+    }
+
+    /* ---------- Resultado y carrito ---------- */
+    function seleccionar(p) {
+      cantSel = 1;
+      var r = $("resultado"); r.innerHTML = "";
+      r.appendChild(el("p", "nom", p.n || "Producto"));
+      r.appendChild(el("div", "det", (p.d ? p.d + " · " : "") + "Código " + p.c));
+      r.appendChild(el("div", "usd", usd(p.p)));
+      if (tasa() > 0) r.appendChild(el("div", "bs", bs(p.p * tasa())));
+      r.appendChild(el("div", "nota", "Precio de contado"));
+      var q = el("div", "q"), m = el("button", null, "−"), c = el("b", null, "1"), a = el("button", null, "+");
+      m.type = a.type = "button"; m.setAttribute("aria-label", "Menos"); a.setAttribute("aria-label", "Más");
+      m.onclick = function () { cantSel = Math.max(1, cantSel - 1); c.textContent = cantSel; };
+      a.onclick = function () { cantSel = Math.min(99, cantSel + 1); c.textContent = cantSel; };
+      q.appendChild(m); q.appendChild(c); q.appendChild(a); r.appendChild(q);
+      var g = el("button", "btn", "🛒 Agregar a mi lista"); g.type = "button";
+      g.onclick = function () { agregar(p, cantSel); r.style.display = "none"; };
+      r.appendChild(g);
       r.style.display = "block";
-      historial = historial.filter(function (h) { return h.c !== codigo; });
-      historial.unshift({ c: codigo, n: p.n || "Producto", p: p.p });
+      try { r.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+      historial = historial.filter(function (h) { return h.c !== p.c; });
+      historial.unshift({ c: p.c, n: p.n || "Producto", p: p.p });
       historial = historial.slice(0, 6);
       var l = $("hist-lista"); l.innerHTML = "";
       historial.forEach(function (h) {
         var f = document.createElement("div");
-        var a = document.createElement("span"); a.textContent = h.n;
-        var c = document.createElement("b"); c.textContent = usd(h.p);
-        f.appendChild(a); f.appendChild(c); l.appendChild(f);
+        var a2 = document.createElement("span"); a2.textContent = h.n;
+        var c2 = document.createElement("b"); c2.textContent = usd(h.p);
+        f.appendChild(a2); f.appendChild(c2); l.appendChild(f);
       });
       $("historial").style.display = historial.length > 1 ? "block" : "none";
     }
 
-    async function consultar(crudo) {
-      var codigo = String(crudo || "").replace(/[\r\n\t]+/g, "").trim();
-      if (!codigo || codigo.length > 60 || buscando || !base) return;
-      buscando = true;
-      estado("Buscando…", false);
+    function guardarCarrito() { try { localStorage.setItem(LS, JSON.stringify(carrito)); } catch (e) {} }
+    function cargarCarrito() {
       try {
-        var s = await base.collection("items").doc(encodeURIComponent(codigo)).get();
-        if (s.exists && typeof s.data().p === "number") {
-          pintarResultado(s.data(), codigo);
-          estado("Puedes escanear otro producto.", false);
-          try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {}
-        } else {
-          $("resultado").style.display = "none";
-          estado("No encontramos el código " + codigo + ". Pregunta el precio en caja.", true);
-        }
-      } catch (e) {
-        estado("No se pudo consultar. Revisa tu internet e inténtalo otra vez.", true);
-      }
-      buscando = false;
+        var c = JSON.parse(localStorage.getItem(LS) || "[]");
+        carrito = (Array.isArray(c) ? c : []).filter(function (x) { return x && x.c && typeof x.p === "number" && x.q > 0; }).slice(0, 60);
+      } catch (e) { carrito = []; }
+    }
+    function totales() { var t = 0, n = 0; carrito.forEach(function (l) { t += l.p * l.q; n += l.q; }); return { t: r2(t), n: n }; }
+    function agregar(p, q) {
+      var l = carrito.find(function (x) { return x.c === p.c; });
+      if (l) l.q = Math.min(99, l.q + q);
+      else if (carrito.length >= 60) { estado("Tu lista está llena. Envíala a caja primero.", true); return; }
+      else carrito.push({ c: p.c, n: p.n || "Producto", p: p.p, q: q });
+      guardarCarrito(); pintarCarrito(); $("exito").style.display = "none";
+      estado("Agregado a tu lista ✔. Puedes escanear otro producto.", false);
+    }
+    function cambiar(l, d) {
+      l.q += d;
+      if (l.q > 99) l.q = 99;
+      if (l.q <= 0) carrito = carrito.filter(function (x) { return x !== l; });
+      guardarCarrito(); pintarCarrito();
+    }
+    function pintarCarrito() {
+      var c = $("carrito"), b = $("barra"), T = totales();
+      if (!carrito.length) { c.style.display = "none"; b.style.display = "none"; $("form-pedido").style.display = "none"; return; }
+      c.innerHTML = "";
+      var h = el("b", null, "🛒 Mi lista"); h.style.fontSize = "15px"; c.appendChild(h);
+      carrito.forEach(function (l) {
+        var f = el("div", "lin"), t = el("div", "t", l.n);
+        t.appendChild(el("small", null, usd(l.p) + " c/u · " + usd(r2(l.p * l.q))));
+        var q = el("div", "q peq"), m = el("button", null, "−"), n = el("b", null, String(l.q)), a = el("button", null, "+");
+        m.type = a.type = "button";
+        m.onclick = function () { cambiar(l, -1); }; a.onclick = function () { cambiar(l, 1); };
+        q.appendChild(m); q.appendChild(n); q.appendChild(a);
+        f.appendChild(t); f.appendChild(q); c.appendChild(f);
+      });
+      var tt = el("div", "tot"), ta = el("span", null, "Total"), tb = el("span", null, usd(T.t));
+      if (tasa() > 0) tb.appendChild(el("small", null, bs(T.t * tasa())));
+      tt.appendChild(ta); tt.appendChild(tb); c.appendChild(tt);
+      var e = el("button", "btn", "Enviar pedido a caja"); e.type = "button";
+      e.onclick = function () { $("form-pedido").style.display = "block"; $("msg-pedido").textContent = ""; $("cliente").focus(); try { $("form-pedido").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (x) {} };
+      c.appendChild(e);
+      c.style.display = "block";
+      $("barra-txt").textContent = T.n + (T.n === 1 ? " producto · " : " productos · ") + usd(T.t);
+      b.style.display = "flex";
     }
 
+    /* ---------- Envío del pedido (Firestore: preciosPublicos/{negocio}/pedidos/{id}) ---------- */
+    function msgPedido(t, err) { var m = $("msg-pedido"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+    function conTiempo(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej({ code: "timeout" }); }, ms); })]); }
+    function exito(num, nombre) {
+      carrito = []; guardarCarrito(); pintarCarrito();
+      pedidoId = null; intento = false; ultEnvio = Date.now(); $("cliente").value = "";
+      var x = $("exito"); x.innerHTML = "";
+      x.appendChild(el("h2", null, "✅ Pedido enviado"));
+      x.appendChild(el("div", null, "Tu código"));
+      x.appendChild(el("div", "cod", num));
+      x.appendChild(el("div", "msg", nombre + ", acércate a caja para pagar. Dales tu nombre o este código."));
+      x.style.display = "block";
+      try { x.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      estado("Puedes seguir consultando precios.", false);
+    }
+    async function enviar() {
+      if (enviando || !carrito.length || !base) return;
+      var nombre = $("cliente").value.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (nombre.length < 2) { msgPedido("Escribe tu nombre o número de turno.", true); return; }
+      if (Date.now() - ultEnvio < 10000) { msgPedido("Espera unos segundos antes de enviar otro pedido.", true); return; }
+      if (navigator.onLine === false) { msgPedido("Sin internet. Conéctate para enviar tu pedido.", true); return; }
+      var T = totales();
+      if (!pedidoId) pedidoId = "P" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+      var d = {
+        numero: pedidoId.slice(-4), cliente: nombre,
+        items: carrito.map(function (l) { return { c: l.c, n: l.n, p: l.p, q: l.q }; }),
+        cantidad: T.n, total: T.t, tasa: tasa(), totalBs: r2(T.t * tasa()),
+        estado: "nuevo", origen: "consulta-publica", ts: Date.now(),
+        creado: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      enviando = true; $("btn-enviar").disabled = true; msgPedido("Enviando…", false);
+      try {
+        await conTiempo(base.collection("pedidos").doc(pedidoId).set(d), 20000);
+        exito(d.numero, nombre);
+      } catch (e) {
+        var cd = e && e.code;
+        if (cd === "permission-denied" && intento) exito(d.numero, nombre);
+        else { intento = true; msgPedido(cd === "permission-denied" ? "No se pudo enviar el pedido. Avisa en caja." : "No se pudo confirmar el envío. Revisa tu internet e inténtalo de nuevo.", true); }
+      } finally { enviando = false; $("btn-enviar").disabled = false; }
+    }
+
+    /* ---------- Escáner de cámara ---------- */
     function cargarLibreria() {
       if (window.Html5Qrcode) return Promise.resolve();
       var urls = ["https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js", "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"];
@@ -159,43 +388,85 @@
         })(0);
       });
     }
-
     async function detener() {
       try { if (scanner) { await scanner.stop(); scanner.clear(); } } catch (e) {}
-      scanner = null;
-      $("lector").style.display = "none";
+      scanner = null; track = null; luz = false;
+      $("visor").style.display = "none"; $("btn-luz").style.display = "none";
       $("btn-camara").textContent = "📷 Escanear producto";
     }
-
+    function alLeer(txt) {
+      var ahora = Date.now();
+      if (ahora - ultT < 800) return;
+      if (txt === ultCod && ahora - ultT < 2500) return;
+      ultCod = txt; ultT = ahora;
+      consultar(deQR(txt), false);
+    }
+    function prepararLuz() {
+      try {
+        var v = document.querySelector("#lector video");
+        track = v && v.srcObject && v.srcObject.getVideoTracks()[0];
+        var cp = track && track.getCapabilities && track.getCapabilities();
+        $("btn-luz").style.display = cp && cp.torch ? "block" : "none";
+      } catch (e) { track = null; }
+    }
     async function abrirCamara() {
       if (scanner) { await detener(); return; }
+      if (!window.isSecureContext) { estado("La cámara necesita una conexión segura (https). Escribe el código.", true); return; }
       estado("Abriendo la cámara…", false);
       try {
         await cargarLibreria();
-        $("lector").style.display = "block";
+        $("visor").style.display = "block";
         var F = window.Html5QrcodeSupportedFormats;
         var cfg = { verbose: false, useBarCodeDetectorIfSupported: true };
-        if (F) cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR].filter(function (x) { return x !== undefined; });
-        scanner = new window.Html5Qrcode("lector", cfg);
-        await scanner.start({ facingMode: "environment" }, { fps: 12 }, function (txt) {
-          var ahora = Date.now();
-          if (ahora - ultT < 800) return;
-          if (txt === ultCod && ahora - ultT < 2500) return;
-          ultCod = txt; ultT = ahora;
-          consultar(txt);
-        }, function () {});
+        if (F) cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_128, F.CODE_39, F.QR_CODE].filter(function (x) { return x !== undefined; });
+        var intentos = [
+          { fps: 15, videoConstraints: { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] } },
+          { fps: 12 }
+        ], ok = false, err = null;
+        for (var i = 0; i < intentos.length && !ok; i++) {
+          try {
+            scanner = new window.Html5Qrcode("lector", cfg);
+            await scanner.start({ facingMode: "environment" }, intentos[i], alLeer, function () {});
+            ok = true;
+          } catch (e) {
+            err = e; try { scanner.clear(); } catch (x) {} scanner = null;
+            if (e && e.name === "NotAllowedError") break;
+          }
+        }
+        if (!ok) throw err || new Error("camara");
+        prepararLuz();
         $("btn-camara").textContent = "✕ Cerrar cámara";
-        estado("Apunta al código de barras de la etiqueta.", false);
+        estado("Apunta al código de barras o QR. Si no lo encuentra, escribe el nombre.", false);
       } catch (e) {
         await detener();
         var n = e && e.name ? e.name : "";
-        estado(n === "NotAllowedError" ? "Permiso de cámara denegado. Actívalo en los ajustes del navegador o escribe el código." : "No se pudo abrir la cámara. Escribe el código.", true);
+        estado(n === "NotAllowedError" ? "Permiso de cámara denegado. Actívalo en los ajustes del navegador o escribe el nombre." :
+          n === "NotFoundError" ? "No se encontró una cámara. Escribe el nombre o el código." :
+          n === "NotReadableError" ? "La cámara está en uso por otra app. Ciérrala e inténtalo de nuevo." :
+          "No se pudo abrir la cámara. Escribe el nombre o el código.", true);
       }
     }
 
+    /* ---------- Eventos ---------- */
+    function ejecutar() {
+      var s = $("codigo").value.trim();
+      if (!s) return;
+      if (!/\s/.test(s) && s.length >= 6 && /\d/.test(s) && /^[\w.\-]+$/.test(s)) consultar(s, true);
+      else buscarTexto(s, true);
+    }
     $("btn-camara").addEventListener("click", abrirCamara);
-    $("btn-buscar").addEventListener("click", function () { consultar($("codigo").value); });
-    $("codigo").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); consultar($("codigo").value); } });
+    $("btn-buscar").addEventListener("click", ejecutar);
+    $("codigo").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ejecutar(); } });
+    $("codigo").addEventListener("input", function () { clearTimeout(tmr); var v = this.value; tmr = setTimeout(function () { buscarTexto(v, false); }, 220); });
+    $("btn-enviar").addEventListener("click", enviar);
+    $("cliente").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); enviar(); } });
+    $("btn-ver").addEventListener("click", function () { try { $("carrito").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} });
+    $("btn-luz").addEventListener("click", function () {
+      if (!track) return;
+      luz = !luz;
+      track.applyConstraints({ advanced: [{ torch: luz }] }).catch(function () { luz = false; });
+    });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && scanner) detener(); });
     iniciar();
   })();
   </script>
