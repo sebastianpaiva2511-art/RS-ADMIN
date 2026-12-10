@@ -20094,7 +20094,8 @@ ${det}
             const prev = R._ppMapa(uid);
             const cur = {}, datos = {}, extra = {};
             state.products.forEach(function (p) {
-              const c = String(p.barcode == null ? "" : p.barcode).trim();
+              let c = String(p.barcode == null ? "" : p.barcode).trim();
+              if (!c && p.id != null) c = "ID" + String(p.id); // productos sin código de barras: se publican con su id interno
               const precio = Number(p.price);
               if (!c || c.length > 60 || c === "." || c === ".." || /^__.*__$/.test(c) || !isFinite(precio) || precio < 0) return;
               const d = { n: String(p.name || "").slice(0, 120), p: Math.round(precio * 100) / 100, d: String(p.sizes || "").slice(0, 60) };
@@ -20158,7 +20159,7 @@ ${det}
           const intento = function () {
             try {
               if (R._pwUnsub) return;
-              if (R._pwFallo && Date.now() - R._pwFallo < 300000) return; // si falló, espera 5 min
+              if (R._pwFallo && Date.now() - R._pwFallo < 60000) return; // si falló, espera 1 min
               const uid = window.__RS_UID;
               if (!uid || typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length || !firebase.auth().currentUser) return;
               const link = document.querySelector('.nav-link[data-target="pos"]');
@@ -20180,6 +20181,7 @@ ${det}
                   R.pwPintar();
                 }, function (e) {
                   console.warn("Pedidos de clientes:", e && e.code ? e.code : e);
+                  if (!R._pwAvisado) { R._pwAvisado = true; showToast("No se pueden leer los pedidos de clientes (" + (e && e.code ? e.code : "error") + "). Revisa las reglas de Firebase.", "error"); }
                   R._pwFallo = Date.now(); R._pwUnsub = null;
                 });
             } catch (e) { console.warn("Pedidos de clientes:", e); R._pwFallo = Date.now(); }
@@ -20195,11 +20197,11 @@ ${det}
           if (!b) {
             b = document.createElement("button");
             b.id = "rs-pw-btn"; b.type = "button";
-            b.style.cssText = "position:fixed;right:12px;bottom:84px;z-index:900;display:none;border:0;border-radius:999px;padding:11px 16px;color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,82,255,.45);";
+            b.style.cssText = "position:fixed;left:12px;bottom:84px;z-index:900;display:none;border:0;border-radius:999px;padding:11px 16px;color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,82,255,.45);";
             b.onclick = function () { window.RS.pwAbrirModal(); };
             document.body.appendChild(b);
           }
-          if (!lista.length) b.style.display = "none";
+          if (!lista.length && !R._pwUnsub) b.style.display = "none";
           else {
             b.textContent = "🛍️ Pedidos de clientes (" + lista.length + ")";
             b.style.background = nuevos ? "#0052ff" : "#64748b";
@@ -20280,7 +20282,7 @@ ${det}
           (ped.items || []).forEach(function (it) {
             const cod = String(it.c == null ? "" : it.c).trim();
             const nom = String(it.n || cod || "Producto");
-            const prod = state.products.find(function (p) { return String(p.barcode == null ? "" : p.barcode).trim() === cod; });
+            const prod = state.products.find(function (p) { const b = String(p.barcode == null ? "" : p.barcode).trim(); return b ? b === cod : ("ID" + String(p.id)) === cod; });
             if (!prod) { faltan.push(nom + " (no está en inventario)"); return; }
             const antes = state.cart.find(function (i) { return i.id === prod.id; });
             const q0 = antes ? antes.quantity : 0;
