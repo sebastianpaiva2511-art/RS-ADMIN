@@ -31,6 +31,7 @@
     @keyframes lin { from { top:12%; } to { top:88%; } }
     .guia span { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:#fff; font-size:12px; text-shadow:0 1px 3px #000; }
     #btn-luz { position:absolute; top:8px; right:8px; display:none; width:42px; height:42px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:20px; }
+    #btn-cam { position:absolute; top:8px; left:8px; display:none; height:42px; padding:0 12px; border-radius:21px; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:14px; font-weight:700; z-index:2; }
     .fila { display:flex; gap:8px; margin-top:10px; }
     input { flex:1; min-width:0; padding:13px; font-size:16px; border:1px solid #cbd5e1; border-radius:12px; }
     .msg { font-size:14px; text-align:center; color:var(--suave); padding:6px 4px; }
@@ -76,6 +77,7 @@
       <div id="visor">
         <div id="lector"></div>
         <div class="guia"><i></i><span>Centra el código dentro del recuadro</span></div>
+        <button type="button" id="btn-cam" aria-label="Cambiar cámara">🔄 Cámara</button>
         <button type="button" id="btn-luz" aria-label="Linterna">🔦</button>
       </div>
       <button type="button" class="btn" id="btn-camara">📷 Escanear producto</button>
@@ -117,7 +119,7 @@
     var negocioId = (new URLSearchParams(location.search).get("n") || "").trim();
     var db = null, base = null, cab = null, scanner = null, ultCod = "", ultT = 0, buscando = false, historial = [];
     var cat = null, catMap = null, cargandoCat = null, busq = 0, tmr = null;
-    var carrito = [], cantSel = 1, enviando = false, ultEnvio = 0, pedidoId = null, intento = false, track = null, luz = false;
+    var carrito = [], cantSel = 1, enviando = false, ultEnvio = 0, pedidoId = null, intento = false, track = null, luz = false, fuente = 0;
     var LS = "rsCarrito_" + negocioId;
 
     function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -391,7 +393,7 @@
     async function detener() {
       try { if (scanner) { await scanner.stop(); scanner.clear(); } } catch (e) {}
       scanner = null; track = null; luz = false;
-      $("visor").style.display = "none"; $("btn-luz").style.display = "none";
+      $("visor").style.display = "none"; $("btn-luz").style.display = "none"; $("btn-cam").style.display = "none";
       $("btn-camara").textContent = "📷 Escanear producto";
     }
     function alLeer(txt) {
@@ -409,7 +411,9 @@
         $("btn-luz").style.display = cp && cp.torch ? "block" : "none";
       } catch (e) { track = null; }
     }
-    async function abrirCamara() {
+    var FUENTES = [{ facingMode: "environment" }, { facingMode: "user" }];
+    async function abrirCamara(ini) {
+      if (typeof ini !== "number") ini = 0;
       if (scanner) { await detener(); return; }
       if (!window.isSecureContext) { estado("La cámara necesita una conexión segura (https). Escribe el código.", true); return; }
       estado("Abriendo la cámara…", false);
@@ -422,21 +426,26 @@
         var intentos = [
           { fps: 15, videoConstraints: { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] } },
           { fps: 12 }
-        ], ok = false, err = null;
-        for (var i = 0; i < intentos.length && !ok; i++) {
-          try {
-            scanner = new window.Html5Qrcode("lector", cfg);
-            await scanner.start({ facingMode: "environment" }, intentos[i], alLeer, function () {});
-            ok = true;
-          } catch (e) {
-            err = e; try { scanner.clear(); } catch (x) {} scanner = null;
-            if (e && e.name === "NotAllowedError") break;
+        ], ok = false, err = null, denegado = false;
+        /* Prueba primero la cámara que toca (trasera por defecto) y si no existe, usa la otra (frontal) */
+        for (var k = 0; k < FUENTES.length && !ok && !denegado; k++) {
+          var idx = (ini + k) % FUENTES.length;
+          for (var i = 0; i < intentos.length && !ok; i++) {
+            try {
+              scanner = new window.Html5Qrcode("lector", cfg);
+              await scanner.start(FUENTES[idx], intentos[i], alLeer, function () {});
+              ok = true; fuente = idx;
+            } catch (e) {
+              err = e; try { scanner.clear(); } catch (x) {} scanner = null;
+              if (e && e.name === "NotAllowedError") { denegado = true; break; }
+            }
           }
         }
         if (!ok) throw err || new Error("camara");
         prepararLuz();
+        $("btn-cam").style.display = "block";
         $("btn-camara").textContent = "✕ Cerrar cámara";
-        estado("Apunta al código de barras o QR. Si no lo encuentra, escribe el nombre.", false);
+        estado(fuente === 1 ? "Usando la cámara frontal. Acerca el código y aléjalo un poco hasta que enfoque." : "Apunta al código de barras o QR. Si no lo encuentra, escribe el nombre.", false);
       } catch (e) {
         await detener();
         var n = e && e.name ? e.name : "";
@@ -446,6 +455,11 @@
           "No se pudo abrir la cámara. Escribe el nombre o el código.", true);
       }
     }
+    async function cambiarCamara() {
+      var sig = (fuente + 1) % FUENTES.length;
+      await detener();
+      abrirCamara(sig);
+    }
 
     /* ---------- Eventos ---------- */
     function ejecutar() {
@@ -454,7 +468,8 @@
       if (!/\s/.test(s) && s.length >= 6 && /\d/.test(s) && /^[\w.\-]+$/.test(s)) consultar(s, true);
       else buscarTexto(s, true);
     }
-    $("btn-camara").addEventListener("click", abrirCamara);
+    $("btn-camara").addEventListener("click", function () { abrirCamara(0); });
+    $("btn-cam").addEventListener("click", cambiarCamara);
     $("btn-buscar").addEventListener("click", ejecutar);
     $("codigo").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ejecutar(); } });
     $("codigo").addEventListener("input", function () { clearTimeout(tmr); var v = this.value; tmr = setTimeout(function () { buscarTexto(v, false); }, 220); });
