@@ -3917,6 +3917,11 @@ document.addEventListener("DOMContentLoaded", function () {
           <button type="button" id="btn-inv-search-scan" class="np-barcode-cam-btn" title="Escanear con la cámara" aria-label="Buscar producto escaneando su código con la cámara" onclick="window.RS.abrirCamaraEscaner('inv-search')"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
           </div>
 
+          <div id="inv-filtro-stock-banner" style="display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background-color: #fef3c7; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 700;">
+            <span id="inv-filtro-stock-texto"></span>
+            <button type="button" class="btn btn-help" onclick="window.RS.invQuitarFiltroStock()">Quitar filtro</button>
+          </div>
+
           <div class="table-responsive">
             <table class="data-table">
               <thead>
@@ -4428,6 +4433,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="rs-hv-switch">
               <button type="button" id="rs-hv-pill-ventas" class="rs-hv-pill active" onclick="window.RS.switchHistoryView('ventas')">Ventas</button>
               <button type="button" id="rs-hv-pill-anulaciones" class="rs-hv-pill" onclick="window.RS.switchHistoryView('anulaciones')">Devoluciones / Anulaciones<span class="rs-hv-badge" id="rs-hv-count" style="display: none;">0</span></button>
+              <button type="button" id="rs-hv-pill-cobros" class="rs-hv-pill" onclick="window.RS.switchHistoryView('cobros')">Cobros</button>
             </div>
           </div>
 
@@ -4487,6 +4493,42 @@ document.addEventListener("DOMContentLoaded", function () {
           </div><!-- /rs-hv-ventas -->
 
           <!-- NUEVO: Devoluciones / Anulaciones (registro de auditoría) -->
+          <div id="rs-hv-cobros" style="display: none;">
+            <p style="font-size: 11px; color: #64748b; margin: 0 0 10px;">Todo lo que se ha cobrado en Cuentas por Cobrar (abonos y pagos de clientes), aparte del historial de ventas.</p>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 10px;">
+              <div class="form-group" style="margin: 0; flex: 1; min-width: 150px;">
+                <label style="font-size: 10px;">Buscar (cliente, método o nota):</label>
+                <input type="text" id="rs-cb-buscar" class="form-input" style="font-size: 12px;" placeholder="Ej: María, Zelle" oninput="window.RS.cobrosRender()">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 10px;">Desde:</label>
+                <input type="date" id="rs-cb-desde" class="form-input" style="font-size: 12px;" onchange="window.RS.cobrosRender()">
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label style="font-size: 10px;">Hasta:</label>
+                <input type="date" id="rs-cb-hasta" class="form-input" style="font-size: 12px;" onchange="window.RS.cobrosRender()">
+              </div>
+              <button type="button" class="btn btn-primary" onclick="window.RS.cobrosHoy()">Hoy</button>
+              <button type="button" class="btn btn-help" onclick="window.RS.cobrosLimpiar()">Limpiar</button>
+              <button type="button" class="btn btn-help" onclick="window.RS.cobrosExcel()">Excel</button>
+            </div>
+            <div id="rs-cb-resumen" style="font-size: 12px; margin-bottom: 10px;"></div>
+            <div class="table-responsive">
+              <table class="data-table" style="min-width: 520px;">
+                <thead>
+                  <tr>
+                    <th>Fecha y hora</th>
+                    <th>Cliente</th>
+                    <th>Método</th>
+                    <th style="text-align: right;">Monto USD</th>
+                    <th>Nota</th>
+                  </tr>
+                </thead>
+                <tbody id="rs-cb-body"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div id="rs-hv-anulaciones" style="display: none;">
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 10px;">
               <div class="form-group" style="margin: 0; flex: 1; min-width: 160px;">
@@ -5026,6 +5068,13 @@ document.addEventListener("DOMContentLoaded", function () {
             <button type="button" id="btn-aplicar-margenes-todo" class="btn btn-help" style="flex: 1; min-width: 160px; color: #0052ff; border-color: #bfdbfe; background-color: #eff6ff;"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Recalcular Todo el Inventario</button>
           </div>
           <p style="font-size: 10px; color: #94a3b8; margin-top: 6px;">"Recalcular Todo el Inventario" solo actualiza las prendas que tienen un Costo Unitario registrado (mayor a $0).</p>
+        </div>
+
+        <!-- OPTIMIZAR PROGRAMA -->
+        <div class="card" style="max-width: 500px; margin: 14px auto 0;">
+          <h2 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">Optimizar programa</h2>
+          <p style="font-size: 11px; color: #64748b; margin-bottom: 12px;">Si el programa va lento, usa este botón en lugar de borrar la caché del navegador. Primero sube todo a la nube y, solo si todo quedó guardado, limpia la memoria temporal y reinicia el programa. No borra productos, ventas, créditos ni clientes.</p>
+          <button type="button" id="btn-optimizar-programa" class="btn btn-help" style="width: 100%; padding: 10px;" onclick="window.RS.optimizarPrograma()">Optimizar programa</button>
         </div>
 
         <!-- COPIA DE SEGURIDAD (BACKUP & RESTORE) -->
@@ -6707,6 +6756,11 @@ document.addEventListener("DOMContentLoaded", function () {
               <label>Dirección:</label>
               <input type="text" id="cl-address" class="form-input" placeholder="Dirección de habitación o entrega">
             </div>
+            <div class="form-group">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700;">
+                <input type="checkbox" id="cl-precio-contado"> Precio de contado en sus ventas a crédito
+              </label>
+            </div>
           </div>
           <div class="modal-footer">
             <button type="button" id="btn-cancel-client" class="btn btn-help">Cancelar</button>
@@ -8014,6 +8068,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 </select>
               </div>
               <div id="cc-existing-info" style="display: none; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 10px; font-size: 11px; line-height: 1.7;"></div>
+              <label id="cc-precio-contado-row" style="display: none; align-items: center; gap: 8px; cursor: pointer; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 10px; padding: 8px 10px; font-size: 11px; font-weight: 700; margin-top: 6px;">
+                <input type="checkbox" id="cc-precio-contado-chk"> Este cliente paga precio de contado aunque compre a crédito
+              </label>
             </div>
 
             <!-- MODO: NUEVO CLIENTE -->
@@ -8831,6 +8888,28 @@ document.addEventListener("DOMContentLoaded", function () {
         URL.revokeObjectURL(url);
       }
 
+      // FIX_RESTAURAR: el boton "Respaldo completo (JSON)" guarda los datos con las claves internas
+      // (rs_clothes_products_v2, ...) en vez de products/sales/...; aqui se traducen para poder restaurarlos.
+      function rsNormalizarBackup(d) {
+        if (!d || typeof d !== "object" || Array.isArray(d)) return d;
+        const K = STORAGE_KEYS;
+        const mapa = { products: K.PRODUCTS, categories: K.CATEGORIES, cxc: K.CXC, sales: K.SALES, config: K.CONFIG, tasa: K.TASA,
+          gastos: K.GASTOS, margenes: K.MARGENES, caja: K.CAJA, cxp: K.CXP, clients: K.CLIENTS, providers: K.PROVIDERS,
+          cupones: K.CUPONES, ofertasVol: K.OFERTAS_VOL, gastosQuick: K.GASTOS_QUICK, ticketCounter: K.TICKET_COUNTER,
+          anulados: RS_KEY_ANULADOS, auditLog: RS_KEY_AUDIT };
+        const out = Object.assign({}, d);
+        Object.keys(mapa).forEach(function (campo) {
+          if (out[campo] !== undefined || d[mapa[campo]] === undefined) return;
+          let v = d[mapa[campo]];
+          if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { /* queda como texto (ej. la tasa) */ } }
+          out[campo] = v;
+        });
+        ["tasa", "ticketCounter"].forEach(function (c) {
+          if (typeof out[c] === "string") { const n = parseFloat(out[c]); if (!isNaN(n)) out[c] = n; }
+        });
+        return out;
+      }
+
       function restaurarBackup(file) {
         const reader = new FileReader();
         reader.onload = function (e) {
@@ -8842,12 +8921,19 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
           }
 
-          const data = parsed && parsed.data ? parsed.data : parsed;
+          const data = rsNormalizarBackup(parsed && parsed.data ? parsed.data : parsed);
           if (!data || typeof data !== "object") {
             alert("El archivo seleccionado no contiene datos reconocibles de Indes.");
             return;
           }
 
+          // FIX_RESTAURAR: si el archivo no trae ningun dato reconocible NO se dice "exito": se avisa y no se toca nada
+          const rsReconocidos = ["products", "sales", "cxc", "cxp", "clients", "gastos", "categories", "config"].filter(function (c) { return data[c] !== undefined; });
+          if (!rsReconocidos.length) {
+            alert("Este archivo no tiene datos que el sistema pueda restaurar (productos, ventas, créditos...). No se cambió nada.\n\nUsa un archivo creado con «Exportar Copia de Seguridad» o «Respaldo completo (JSON)». Los archivos de Excel no se pueden restaurar.");
+            return;
+          }
+          const rsDescartados = ["products", "cxc", "sales", "cxp"].reduce(function (a, c) { return a + (Array.isArray(data[c]) ? data[c].length - rsSoloObjetos(data[c], true).length : 0); }, 0);
           const confirmado = confirm("¿Seguro que deseas restaurar esta copia de seguridad? Esto reemplazará por completo los datos actuales (productos, créditos, ventas, categorías y configuración) en este dispositivo.");
           if (!confirmado) return;
 
@@ -8879,7 +8965,7 @@ document.addEventListener("DOMContentLoaded", function () {
             localStorage.setItem(STORAGE_KEYS.TICKET_COUNTER, String(Math.max(contActual, data.ticketCounter)));
           }
 
-          saveState();
+          const rsOkGuardado = saveState();
           try { rsPersistirSeguridad(); } catch (e) { console.error(e); }
 
           // Re-renderizar toda la aplicación con los datos restaurados
@@ -8901,7 +8987,15 @@ document.addEventListener("DOMContentLoaded", function () {
           document.getElementById("cfg-address").value = state.config.address;
           document.getElementById("cfg-phone").value = state.config.phone;
 
-          alert("¡Copia de seguridad restaurada con éxito!");
+          // FIX_RESTAURAR: se muestra lo que REALMENTE quedó cargado
+          if (rsOkGuardado === false) {
+            alert("⚠️ La copia se cargó en pantalla pero NO se pudo guardar en este equipo (almacenamiento lleno). No cierres el programa: libera espacio y vuelve a restaurar.");
+          } else {
+            alert("¡Copia de seguridad restaurada!\n\nProductos: " + state.products.length + "\nVentas: " + state.sales.length +
+              "\nCréditos por cobrar: " + state.cxc.length + "\nClientes: " + (state.clients || []).length +
+              (rsDescartados ? "\n\n⚠️ " + rsDescartados + " registro(s) del archivo se omitieron por no tener identificador válido." : "") +
+              "\n\nSe subirá a la nube en unos segundos.");
+          }
         };
         reader.onerror = function () {
           alert("No se pudo leer el archivo seleccionado. Inténtalo nuevamente.");
@@ -13557,6 +13651,8 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         }
 
         if (warningBox) warningBox.style.display = "none";
+        // Al cambiar de pestaña el precio puede cambiar (un cliente nuevo no tiene la marca)
+        try { rsCcActualizarTotalesModal(); } catch (e) { /* aún no hay carrito abierto */ }
       }
 
       function verificarPosibleDuplicadoCC() {
@@ -13624,8 +13720,13 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         document.getElementById("cc-email").value = "";
         document.getElementById("cc-location").value = "";
         document.getElementById("cc-due-date").value = sumarDiasISO(30);
+        const rowPcAbrir = document.getElementById("cc-precio-contado-row");
+        if (rowPcAbrir) rowPcAbrir.style.display = "none";
+        const chkPcAbrir = document.getElementById("cc-precio-contado-chk");
+        if (chkPcAbrir) chkPcAbrir.checked = false;
 
         rsCcAbonoReset();
+        try { rsCcActualizarTotalesModal(); } catch (e) { console.error("Totales crédito:", e); }
         document.getElementById("modal-cart-credit").style.display = "flex";
       }
 
@@ -13760,12 +13861,42 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         if (!tbody) return;
 
         const invQuery = (state.inventorySearchQuery || "").trim().toLowerCase();
-        const filteredProducts = !invQuery ? state.products : state.products.filter(p => {
+        // Filtro de stock (viene de tocar las alertas del Inicio). No se guarda en los datos.
+        const rsFiltroStock = window.__rsInvFiltroStock || "";
+        const rsStockNum = p => {
+          if (!p || p.stock === null || p.stock === undefined || p.stock === "") return null;
+          const n = Number(p.stock);
+          return Number.isFinite(n) ? n : null;
+        };
+        const rsCumpleStock = p => {
+          const n = rsStockNum(p);
+          if (n === null) return false;
+          if (rsFiltroStock === "sin") return n <= 0;
+          if (rsFiltroStock === "bajo5") return n > 0 && n < 5;
+          if (rsFiltroStock === "bajo3") return n < 3;
+          return true;
+        };
+        const baseProducts = rsFiltroStock ? state.products.filter(rsCumpleStock) : state.products;
+        const filteredProducts = !invQuery ? baseProducts : baseProducts.filter(p => {
           return coincideBusqueda([p.name, p.id, p.category, p.sizes, p.barcode], invQuery);
         });
 
+        const rsBanner = document.getElementById("inv-filtro-stock-banner");
+        if (rsBanner) {
+          const etiquetas = {
+            sin: "Mostrando solo los productos SIN STOCK",
+            bajo5: "Mostrando solo los productos con STOCK BAJO (menos de 5 unidades)",
+            bajo3: "Mostrando solo los productos con alerta de stock (menos de 3 unidades)"
+          };
+          rsBanner.style.display = rsFiltroStock ? "flex" : "none";
+          const t = document.getElementById("inv-filtro-stock-texto");
+          if (t) t.textContent = rsFiltroStock ? (etiquetas[rsFiltroStock] || "") + " — " + filteredProducts.length : "";
+        }
+
         if (filteredProducts.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; padding: 24px; color: #64748b; font-size: 12px;">No se encontraron ${TEXTOS_NEGOCIO.items} que coincidan con "${invQuery}".</td></tr>`;
+          tbody.innerHTML = rsFiltroStock && !invQuery
+            ? `<tr><td colspan="12" style="text-align: center; padding: 24px; color: #64748b; font-size: 12px;">No hay ${TEXTOS_NEGOCIO.items} en esta condición de stock.</td></tr>`
+            : `<tr><td colspan="12" style="text-align: center; padding: 24px; color: #64748b; font-size: 12px;">No se encontraron ${TEXTOS_NEGOCIO.items} que coincidan con "${invQuery}".</td></tr>`;
           return;
         }
 
@@ -15274,9 +15405,37 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
       function rsCcEsc(v) {
         return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
+      // Cliente con "precio de contado en crédito": se le cobra el precio de contado
+      // aunque la venta quede a crédito. Para los demás clientes nada cambia.
+      function rsCcClienteContado() {
+        if (ccMode !== "existing") return false;
+        const sel = document.getElementById("cc-client-select");
+        if (!sel || !sel.value) return false;
+        const c = (state.clients || []).find(x => x.id === sel.value);
+        return !!(c && c.precioContadoCredito);
+      }
+      function rsCcPrecioItem(i) {
+        if (rsCcClienteContado()) return i.price;
+        return (i.priceCredito != null ? i.priceCredito : i.price);
+      }
+      function rsCcActualizarTotalesModal() {
+        rsAplicarOfertasVolumen();
+        const subtotal = state.cart.reduce((sum, i) => sum + (rsCcPrecioItem(i) * i.quantity), 0);
+        const descuento = calcularMontoDescuentoParaSubtotal(subtotal);
+        const totalUsd = subtotal - descuento;
+        const totalItems = state.cart.reduce((sum, i) => sum + i.quantity, 0);
+        const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        set("cc-total-usd-txt", formatUSD(totalUsd));
+        set("cc-total-bs-txt", formatBS(totalUsd * state.tasa));
+        set("cc-items-count-txt", `${totalItems} prenda(s) en el pedido — precio de ${rsCcClienteContado() ? "Contado" : "Crédito"} aplicado`);
+        const row = document.getElementById("cc-discount-row");
+        if (row) row.style.display = descuento > 0 ? "flex" : "none";
+        set("cc-discount-txt", "-" + formatUSD(descuento));
+        try { rsCcActualizarResumen(); } catch (e) { /* el resumen del abono se refresca al abrir */ }
+      }
       function rsCcTotalCreditoUsd() {
         rsAplicarOfertasVolumen();
-        const subtotal = state.cart.reduce((sum, i) => sum + ((i.priceCredito != null ? i.priceCredito : i.price) * i.quantity), 0);
+        const subtotal = state.cart.reduce((sum, i) => sum + (rsCcPrecioItem(i) * i.quantity), 0);
         return subtotal - calcularMontoDescuentoParaSubtotal(subtotal);
       }
       function rsCcNuevaFila(metodo) {
@@ -16601,20 +16760,20 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           // Alerta 1: Stock bajo
           const productosStock = state.products.filter(p => p.stock < 5 && p.stock > 0);
           if (productosStock.length > 0) {
-            alertas.push(`⚠️ <strong>${productosStock.length} productos</strong> con stock bajo (< 5 unidades)`);
+            alertas.push({ html: `⚠️ <strong>${productosStock.length} productos</strong> con stock bajo (< 5 unidades)`, accion: "inv-bajo5" });
           }
 
           // Alerta 2: Stock agotado
           const productosAgotados = state.products.filter(p => p.stock === 0);
           if (productosAgotados.length > 0) {
-            alertas.push(`🔴 <strong>${productosAgotados.length} productos</strong> completamente agotados`);
+            alertas.push({ html: `🔴 <strong>${productosAgotados.length} productos</strong> completamente agotados`, accion: "inv-sin" });
           }
 
           // Alerta 3: Gastos altos
           const totalGastos = gastosHoy.reduce((sum, g) => sum + g.monto, 0);
           const totalVentas = ventasHoy.reduce((sum, v) => sum + v.totalUsd, 0);
           if (totalGastos > 0 && totalVentas > 0 && (totalGastos / totalVentas) > 0.3) {
-            alertas.push(`⚡ Los gastos del día representan más del 30% de las ventas`);
+            alertas.push({ html: `⚡ Los gastos del día representan más del 30% de las ventas`, accion: "" });
           }
 
           if (alertas.length === 0) {
@@ -16623,8 +16782,8 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
           }
 
           alertasBox.innerHTML = alertas.map(alerta => `
-            <div style="background-color: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px;">
-              ${alerta}
+            <div style="background-color: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px;${alerta.accion ? ' cursor: pointer;' : ''}"${alerta.accion ? ` onclick="window.RS.inicioAlertaIr('${alerta.accion}')"` : ''}>
+              ${alerta.html}${alerta.accion ? ' <span style="font-weight: 800; opacity: 0.8;">Ver ›</span>' : ''}
             </div>
           `).join("");
         },
@@ -21707,7 +21866,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         if (sinStock.length > 0) {
           const nombres = sinStock.slice(0, 3).map(p => statsEsc(p.name)).join(", ") + (sinStock.length > 3 ? " y " + (sinStock.length - 3) + " más" : "");
           alertas.push({
-            nivel: "critica", icono: "🔴", accion: "inventory",
+            nivel: "critica", icono: "🔴", accion: "inv-sin",
             texto: "<strong>" + sinStock.length + (sinStock.length === 1 ? " producto sin stock" : " productos sin stock") + "</strong>",
             sub: nombres
           });
@@ -21724,7 +21883,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         const stockBajo = (state.products || []).filter(p => !tacSinStock(p) && p.stock !== null && p.stock !== undefined && p.stock !== "" && Number(p.stock) < 5);
         if (stockBajo.length > 0) {
           alertas.push({
-            nivel: "aviso", icono: "⚠️", accion: "inventory",
+            nivel: "aviso", icono: "⚠️", accion: "inv-bajo5",
             texto: "<strong>" + stockBajo.length + (stockBajo.length === 1 ? " producto" : " productos") + " con stock bajo</strong> (menos de 5 unidades)",
             sub: ""
           });
@@ -21890,7 +22049,24 @@ ${state.config.name || 'RS Moda & Estilo'}
           window.scrollTo(0, 0);
         },
 
+        invQuitarFiltroStock: function () {
+          window.__rsInvFiltroStock = "";
+          inventoryRenderLimit = INVENTORY_PAGE_SIZE;
+          renderInventory();
+        },
+
         inicioAlertaIr: function (accion) {
+          if (accion === "inv-sin" || accion === "inv-bajo5" || accion === "inv-bajo3") {
+            window.__rsInvNavDesdeAlerta = true;
+            const ok = tacNavegar("inventory");
+            window.__rsInvNavDesdeAlerta = false;
+            if (!ok) { showToast("No tienes acceso a ese módulo.", "error"); return; }
+            window.__rsInvFiltroStock = accion === "inv-sin" ? "sin" : (accion === "inv-bajo5" ? "bajo5" : "bajo3");
+            inventoryRenderLimit = INVENTORY_PAGE_SIZE;
+            renderInventory();
+            window.scrollTo(0, 0);
+            return;
+          }
           if (accion === "cxc-vencidas" || accion === "cxc-plazo") {
             if (!tacNavegar("cxc")) { showToast("No tienes acceso a ese módulo.", "error"); return; }
             window.RS.cxcFiltrarEstado(accion === "cxc-vencidas" ? "vencidas" : "plazo");
@@ -22068,14 +22244,14 @@ ${state.config.name || 'RS Moda & Estilo'}
         box.innerHTML = bajos.slice(0, MAX).map(p => {
           const st = Math.max(0, Number(p.stock));
           const agotado = st <= 0;
-          return '<div class="home-stock-row">' +
+          return '<div class="home-stock-row" style="cursor: pointer;" onclick="window.RS.inicioAlertaIr(\'inv-bajo3\')">' +
             '<span class="home-stock-name">' + statsEsc(p.name) + "</span>" +
             '<span class="home-stock-badge' + (agotado ? " agotado" : "") + '">' + (agotado ? "Agotado" : st + (st === 1 ? " unidad" : " unidades")) + "</span>" +
           "</div>";
         }).join("") +
         (bajos.length > MAX
-          ? '<button type="button" class="home-stock-more" onclick="window.RS.inicioAlertaIr(\'inventory\')">Ver los ' + bajos.length + " productos en Inventario</button>"
-          : '<button type="button" class="home-stock-more" onclick="window.RS.inicioAlertaIr(\'inventory\')">Ir al Inventario</button>');
+          ? '<button type="button" class="home-stock-more" onclick="window.RS.inicioAlertaIr(\'inv-bajo3\')">Ver los ' + bajos.length + " productos en Inventario</button>"
+          : '<button type="button" class="home-stock-more" onclick="window.RS.inicioAlertaIr(\'inv-bajo3\')">Ir al Inventario</button>');
       }
 
       // Cambia los emojis de los bloques que genera el código existente
@@ -22385,6 +22561,13 @@ ${state.config.name || 'RS Moda & Estilo'}
           const m = document.getElementById("modal-camera-scanner");
           if (m && m.style.display !== "none") window.RS.cerrarCamaraEscaner();
         });
+
+        // El filtro de stock solo aplica al entrar desde una alerta; por el menú se ve todo
+        document.addEventListener("click", function (e) {
+          if (window.__rsInvNavDesdeAlerta) return;
+          const t = e.target && e.target.closest ? e.target.closest('.nav-link[data-target="inventory"]') : null;
+          if (t) window.__rsInvFiltroStock = "";
+        }, true);
 
         // Buscador en tiempo real del Inventario (NUEVO)
         const inventorySearchInput = document.getElementById("inventory-search-input");
@@ -22867,7 +23050,8 @@ ${state.config.name || 'RS Moda & Estilo'}
             cedula: document.getElementById("cl-cedula").value.trim(),
             phone: document.getElementById("cl-phone").value.trim(),
             email: document.getElementById("cl-email").value.trim(),
-            address: document.getElementById("cl-address").value.trim()
+            address: document.getElementById("cl-address").value.trim(),
+            precioContadoCredito: !!(document.getElementById("cl-precio-contado") && document.getElementById("cl-precio-contado").checked)
           };
           state.clients.push(newClient);
           saveState();
@@ -24435,6 +24619,11 @@ ${state.config.name || 'RS Moda & Estilo'}
           // CORREGIDO: el cliente se busca ahora en state.clients (listado real
           // de clientes registrados), no solo entre quienes ya tenían crédito.
           const client = state.clients.find(c => c.id === this.value);
+          const rowPc = document.getElementById("cc-precio-contado-row");
+          const chkPc = document.getElementById("cc-precio-contado-chk");
+          if (rowPc) rowPc.style.display = client ? "flex" : "none";
+          if (chkPc) chkPc.checked = !!(client && client.precioContadoCredito);
+          try { rsCcActualizarTotalesModal(); } catch (e) { console.error("Totales crédito:", e); }
           if (!client) {
             infoBox.style.display = "none";
             return;
@@ -24451,6 +24640,20 @@ ${state.config.name || 'RS Moda & Estilo'}
             ${pendingTxt}
           `;
         });
+
+        const ccChkContado = document.getElementById("cc-precio-contado-chk");
+        if (ccChkContado) {
+          ccChkContado.addEventListener("change", function () {
+            const sel = document.getElementById("cc-client-select");
+            const cli = sel ? state.clients.find(c => c.id === sel.value) : null;
+            if (!cli) return;
+            cli.precioContadoCredito = this.checked;
+            saveState();
+            try { renderClientes(); } catch (e) { /* lista de clientes no visible */ }
+            rsCcActualizarTotalesModal();
+            showToast(this.checked ? "Este cliente pagará precio de contado en sus ventas a crédito." : "Este cliente volvió al precio de crédito.", "success");
+          });
+        }
 
         document.getElementById("cc-name").addEventListener("input", verificarPosibleDuplicadoCC);
         document.getElementById("cc-cedula").addEventListener("input", verificarPosibleDuplicadoCC);
@@ -24507,7 +24710,7 @@ ${state.config.name || 'RS Moda & Estilo'}
             }
           }
 
-          rsAplicarOfertasVolumen(); const subtotalCredito = state.cart.reduce((sum, i) => sum + ((i.priceCredito != null ? i.priceCredito : i.price) * i.quantity), 0);
+          rsAplicarOfertasVolumen(); const subtotalCredito = state.cart.reduce((sum, i) => sum + (rsCcPrecioItem(i) * i.quantity), 0);
           const descuentoCredito = calcularMontoDescuentoParaSubtotal(subtotalCredito);
           const totalUsd = subtotalCredito - descuentoCredito;
 
@@ -24524,7 +24727,7 @@ ${state.config.name || 'RS Moda & Estilo'}
           const itemsConPrecioCredito = state.cart.map(item => ({
             id: item.id,
             name: item.name,
-            price: (item.priceCredito != null ? item.priceCredito : item.price),
+            price: rsCcPrecioItem(item),
             barcode: item.barcode || "",
             quantity: item.quantity,
             vendidoPorUnidad: item.vendidoPorUnidad === true,
@@ -25657,6 +25860,168 @@ ${state.config.name || 'RS Moda & Estilo'}
         if (ba) ba.classList.toggle("active", rsAnVista === "anulaciones");
         if (rsAnVista === "anulaciones") rsAnRender();
         rsAnActualizarBadge();
+      };
+
+      // ============================================================
+      // HISTORIAL DE COBROS (abonos de Cuentas por Cobrar) + OPTIMIZAR PROGRAMA
+      // Solo LEE los datos existentes: no modifica cuentas, abonos, saldos ni ventas.
+      // ============================================================
+      function rsCbTs(dateStr) {
+        const ymd = parseFechaArqueoYMD(dateStr);
+        if (!ymd) return 0;
+        let h = 0, mi = 0, s = 0;
+        const t = String(dateStr).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?/i);
+        if (t) {
+          h = parseInt(t[1], 10) || 0; mi = parseInt(t[2], 10) || 0; s = parseInt(t[3], 10) || 0;
+          const ap = (t[4] || "").toLowerCase();
+          if (ap === "p" && h < 12) h += 12;
+          if (ap === "a" && h === 12) h = 0;
+        }
+        const p = ymd.split("-");
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), h, mi, s).getTime() || 0;
+      }
+
+      function rsCbLista() {
+        const out = [];
+        (state.cxc || []).forEach(function (c) {
+          const agregar = function (p) {
+            if (!p || typeof p !== "object") return;
+            const partes = (Array.isArray(p.parts) && p.parts.length)
+              ? p.parts.map(function (x) { return { m: (typeof rsCdNormMetodo === "function" ? rsCdNormMetodo(x.method) : (x.method || "Otro")), usd: Number(x.usd != null ? x.usd : x.amount) || 0, texto: (x.method || "") + " " + (x.currency === "Bs" ? "Bs " + (Number(x.original) || 0).toFixed(2) + " → " : "") + formatUSD(Number(x.usd != null ? x.usd : x.amount) || 0) }; })
+              : [{ m: (typeof rsCdNormMetodo === "function" ? rsCdNormMetodo(p.method) : (p.method || "Otro")), usd: Number(p.amount) || 0, texto: "" }];
+            let detalle = "";
+            if (Array.isArray(p.parts) && p.parts.length > 1) detalle = partes.map(function (x) { return x.texto; }).join(" + ");
+            else if (p.currency === "Bs" && p.amountBs) detalle = "Bs " + Number(p.amountBs).toFixed(2) + " → " + formatUSD(Number(p.amount) || 0);
+            out.push({
+              fecha: p.date || "", ts: rsCbTs(p.date), cliente: c.clientName || "(sin nombre)",
+              usd: Number(p.amount) || 0, metodo: p.method || "", detalle: detalle, nota: p.note || "",
+              inicial: !!p.inicial, partes: partes
+            });
+          };
+          (c.payments || []).forEach(agregar);
+          (c.ciclosCerrados || []).forEach(function (ci) { (ci.payments || []).forEach(agregar); });
+        });
+        out.sort(function (a, b) { return b.ts - a.ts; });
+        return out;
+      }
+
+      function rsCbFiltrada() {
+        const q = ((document.getElementById("rs-cb-buscar") || {}).value || "").trim().toLowerCase();
+        const d = (document.getElementById("rs-cb-desde") || {}).value || "";
+        const h = (document.getElementById("rs-cb-hasta") || {}).value || "";
+        return rsCbLista().filter(function (r) {
+          const ymd = parseFechaArqueoYMD(r.fecha);
+          if (d && (!ymd || ymd < d)) return false;
+          if (h && (!ymd || ymd > h)) return false;
+          if (q && (r.cliente + " " + r.metodo + " " + r.nota + " " + r.detalle).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      window.RS.cobrosRender = function () {
+        const body = document.getElementById("rs-cb-body");
+        const resumen = document.getElementById("rs-cb-resumen");
+        if (!body) return;
+        const filas = rsCbFiltrada();
+        let total = 0, n = 0, iniciales = 0;
+        const porMetodo = {};
+        filas.forEach(function (r) {
+          if (r.inicial) { iniciales++; return; }
+          n++; total += r.usd;
+          r.partes.forEach(function (x) { porMetodo[x.m] = (porMetodo[x.m] || 0) + x.usd; });
+        });
+        if (resumen) {
+          const chips = Object.keys(porMetodo).map(function (k) { return rsEsc(k) + ": <strong>" + formatUSD(porMetodo[k]) + "</strong>"; }).join(" · ");
+          resumen.innerHTML = "Total cobrado: <strong style=\"color: #059669;\">" + formatUSD(total) + "</strong> (" + n + " cobro" + (n === 1 ? "" : "s") + ")" +
+            (chips ? "<br><span style=\"color: #64748b;\">" + chips + "</span>" : "") +
+            (iniciales ? "<br><span style=\"font-size: 10px; color: #94a3b8;\">" + iniciales + " abono(s) inicial(es) de ventas a crédito se muestran en la lista pero no suman al total.</span>" : "");
+        }
+        const MAX = 300;
+        body.innerHTML = filas.slice(0, MAX).map(function (r) {
+          return "<tr>" +
+            "<td style=\"white-space: nowrap;\">" + rsEsc(r.fecha) + "</td>" +
+            "<td>" + rsEsc(r.cliente) + (r.inicial ? "<br><span style=\"font-size: 10px; color: #64748b;\">Abono inicial de venta</span>" : "") + "</td>" +
+            "<td>" + rsEsc(r.metodo) + (r.detalle ? "<br><span style=\"font-size: 10px; color: #64748b;\">" + rsEsc(r.detalle) + "</span>" : "") + "</td>" +
+            "<td style=\"text-align: right; font-weight: 700; color: #059669;\">" + formatUSD(r.usd) + "</td>" +
+            "<td style=\"font-size: 11px;\">" + rsEsc(r.nota) + "</td></tr>";
+        }).join("") || "<tr><td colspan=\"5\" style=\"text-align: center; color: #94a3b8; padding: 14px;\">No hay cobros registrados con estos filtros.</td></tr>";
+        if (filas.length > MAX) body.innerHTML += "<tr><td colspan=\"5\" style=\"text-align: center; color: #94a3b8; font-size: 11px; padding: 10px;\">Mostrando los " + MAX + " más recientes de " + filas.length + ". Usa los filtros para ver otros.</td></tr>";
+      };
+
+      window.RS.cobrosHoy = function () {
+        const d = new Date(), p = function (x) { return String(x).padStart(2, "0"); };
+        const ymd = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+        const a = document.getElementById("rs-cb-desde"), b = document.getElementById("rs-cb-hasta");
+        if (a) a.value = ymd; if (b) b.value = ymd;
+        window.RS.cobrosRender();
+      };
+      window.RS.cobrosLimpiar = function () {
+        ["rs-cb-buscar", "rs-cb-desde", "rs-cb-hasta"].forEach(function (id) { const e = document.getElementById(id); if (e) e.value = ""; });
+        window.RS.cobrosRender();
+      };
+      window.RS.cobrosExcel = function () {
+        if (typeof XLSX === "undefined") { showToast("La librería de Excel no está disponible (sin conexión).", "error"); return; }
+        const filas = rsCbFiltrada().map(function (r) {
+          return { "Fecha y hora": r.fecha, Cliente: r.cliente, Método: r.metodo, Detalle: r.detalle, "Monto USD": r.usd, Nota: r.nota, Tipo: r.inicial ? "Abono inicial de venta" : "Cobro" };
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas.length ? filas : [{}]), "Cobros");
+        XLSX.writeFile(wb, "rs-admin-cobros-" + new Date().toISOString().slice(0, 10) + ".xlsx");
+      };
+
+      // Pestaña "Cobros" dentro del Historial (se suma a Ventas y Devoluciones/Anulaciones sin cambiarlas)
+      (function () {
+        const base = window.RS.switchHistoryView;
+        window.RS.switchHistoryView = function (vista) {
+          const pc = document.getElementById("rs-hv-cobros");
+          const bc = document.getElementById("rs-hv-pill-cobros");
+          if (vista === "cobros") {
+            ["rs-hv-ventas", "rs-hv-anulaciones"].forEach(function (id) { const e = document.getElementById(id); if (e) e.style.display = "none"; });
+            ["rs-hv-pill-ventas", "rs-hv-pill-anulaciones"].forEach(function (id) { const e = document.getElementById(id); if (e) e.classList.remove("active"); });
+            if (pc) pc.style.display = "block";
+            if (bc) bc.classList.add("active");
+            window.RS.cobrosRender();
+            return;
+          }
+          if (pc) pc.style.display = "none";
+          if (bc) bc.classList.remove("active");
+          return base.apply(this, arguments);
+        };
+      })();
+
+      // OPTIMIZAR PROGRAMA: primero sube todo; solo si quedó subido limpia lo temporal y recarga.
+      window.RS.optimizarPrograma = async function () {
+        const btn = document.getElementById("btn-optimizar-programa");
+        const uid = window.__RS_UID;
+        if (!uid) { alert("Inicia sesión para usar esta opción."); return; }
+        if (!navigator.onLine) { alert("Sin internet: primero hay que subir todo a la nube, así que no se puede optimizar ahora. No se cambió nada."); return; }
+        if (!confirm("Se subirá todo a la nube y, si todo queda guardado, se limpiará la memoria temporal y el programa se reiniciará.\n\nNo se borran productos, ventas, créditos ni clientes.\n\n¿Continuar?")) return;
+        const textoOriginal = btn ? btn.textContent : "";
+        const liberar = function () { if (btn) { btn.disabled = false; btn.textContent = textoOriginal; } };
+        if (btn) { btn.disabled = true; btn.textContent = "Subiendo a la nube…"; }
+        try {
+          rsMarcarPendiente();
+          await Promise.race([
+            Promise.resolve(rsSyncToCloud()),
+            new Promise(function (_, rej) { setTimeout(function () { rej(new Error("tiempo agotado")); }, 60000); })
+          ]);
+        } catch (e) {
+          liberar();
+          alert("⚠️ La subida a la nube tardó demasiado. No se limpió nada ni se cambió ningún dato. Revisa tu internet e inténtalo de nuevo.");
+          return;
+        }
+        if (rsHayPendiente(uid)) {
+          liberar();
+          alert("⚠️ No se pudo subir todo a la nube (quedaron cambios sin subir). No se limpió nada ni se cambió ningún dato. Revisa tu internet e inténtalo de nuevo en un momento.");
+          return;
+        }
+        if (btn) btn.textContent = "Limpiando…";
+        try {
+          if (window.caches && caches.keys) { const ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); }
+        } catch (e2) { /* si no se puede limpiar, igual se reinicia */ }
+        // se espera a que termine cualquier escritura local pendiente antes de reiniciar
+        for (let i = 0; i < 25 && typeof rsIdbPend !== "undefined" && rsIdbPend.size; i++) await new Promise(function (r) { setTimeout(r, 200); });
+        location.reload();
       };
 
       // ---- Comprobante (mismo estilo del ticket de venta) ----
@@ -27589,6 +27954,33 @@ function rsMostrarErrorNube(err, donde) {
   try { if (window.RSMON) window.RSMON.reportar("nube-" + (donde || ""), "Firebase: " + ((err && err.code) || "sin codigo") + " - " + String((err && err.message) || err).slice(0, 200)); } catch (e0) {}
 }
 
+// FIX_NUBE: indicador sutil cuando hay cambios que llevan un rato sin subir a la nube (no es un error: es un aviso).
+(function () {
+  var desde = 0;
+  function revisar() {
+    try {
+      var uid = window.__RS_UID, pend = !!(uid && rsHayPendiente(uid));
+      var el = document.getElementById("rs-pend-pill");
+      if (!pend) { desde = 0; if (el) el.style.display = "none"; return; }
+      if (!desde) desde = Date.now();
+      var enLinea = rsEstaOnline();
+      if (!enLinea || Date.now() - desde < 90000 || !document.body) { if (el) el.style.display = "none"; return; }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "rs-pend-pill";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);z-index:89;" +
+          "background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:999px;padding:4px 10px;" +
+          "font-size:10.5px;font-weight:700;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.12);";
+        el.textContent = "\u26A0 Cambios sin subir a la nube";
+        document.body.appendChild(el);
+      }
+      el.style.display = "block";
+    } catch (e) {}
+  }
+  setInterval(revisar, 20000);
+})();
+
 // Reintenta subir los cambios pendientes (solo si hay internet y sesión).
 function rsReintentarSync() {
   try {
@@ -27863,11 +28255,34 @@ function rsUsuarioValido(uid) {
 // con el estado limpio (los datos del usuario siguen guardados y protegidos).
 function rsSesionPerdida() {
   try { if (window.RSMON) window.RSMON.reportar("sesion", "El programa se recargo porque la sesion no coincidio con el usuario (rsSesionPerdida)."); } catch (e0) {}
-  window.__RS_UID = null;
-  if (rsAppStarted) { location.reload(); return; }
-  const m = document.getElementById("rs-auth-modal"), w = document.getElementById("rs-app-wrapper");
-  if (m) m.classList.remove("rs-hidden");
-  if (w) w.classList.add("rs-hidden");
+  if (!rsAppStarted) {
+    window.__RS_UID = null;
+    const m0 = document.getElementById("rs-auth-modal"), w0 = document.getElementById("rs-app-wrapper");
+    if (m0) m0.classList.remove("rs-hidden");
+    if (w0) w0.classList.add("rs-hidden");
+    return;
+  }
+  // FIX_SESION: con la app abierta, Firebase puede tardar un instante en confirmar la sesion.
+  // Se espera unos segundos y solo si sigue sin coincidir se recarga (y nunca en bucle).
+  if (window.__rsSesionChequeo) return;
+  window.__rsSesionChequeo = setTimeout(function () {
+    window.__rsSesionChequeo = null;
+    try {
+      const u = rsAuth && rsAuth.currentUser;
+      if (u && u.uid && window.__RS_UID && rsUsuarioValido(window.__RS_UID)) return;   // la sesion se recupero sola
+    } catch (e1) {}
+    let n = 0;
+    try { n = (parseInt(sessionStorage.getItem("rs_recargas_sesion"), 10) || 0) + 1; sessionStorage.setItem("rs_recargas_sesion", String(n)); } catch (e2) {}
+    setTimeout(function () { try { sessionStorage.removeItem("rs_recargas_sesion"); } catch (e3) {} }, 60000);
+    window.__RS_UID = null;
+    if (n > 2) {   // ya se recargo varias veces seguidas: se muestra el acceso sin recargar mas
+      const m = document.getElementById("rs-auth-modal"), w = document.getElementById("rs-app-wrapper");
+      if (m) m.classList.remove("rs-hidden");
+      if (w) w.classList.add("rs-hidden");
+      return;
+    }
+    location.reload();
+  }, 3000);
 }
 
 // ----------------------------------------------------------------------------
@@ -27971,7 +28386,7 @@ function rsNubeEmpaquetar(snapshot) {
       partes = [];
       if (lotes) lotes.forEach(function (v, i) { partes.push({ id: base + "-l" + i, d: { t: "a", k: k, i: i, v: v } }); });
       else rsNubeCortar(raw).forEach(function (v, i) { partes.push({ id: base + "-p" + i, d: { t: "p", k: k, i: i, v: v } }); });
-      partes.forEach(function (p) { p.d.h = rsNubeHash(p.d.v); });
+      partes.forEach(function (p) { p.d.h = rsNubeHash(p.d.v); p.id = p.id + "-" + p.d.h; });   // FIX_NUBE: el id incluye la huella: un documento ya subido NUNCA se sobrescribe con otro contenido
       rsNubeCache.set(k, { raw: raw, partes: partes });
     }
     partes.forEach(function (p) { docs[p.id] = p.d; });
@@ -27981,7 +28396,7 @@ function rsNubeEmpaquetar(snapshot) {
     if (!grupo.length) return;
     var s = { t: "s", items: grupo };
     s.h = rsNubeHash(grupo.map(function (it) { return it.k + "\u0000" + it.v; }).join("\u0001"));
-    docs["b_s" + n] = s; n++; grupo = []; bytes = 0;
+    docs["b_s" + n + "-" + s.h] = s; n++; grupo = []; bytes = 0;
   }
   chicas.forEach(function (kv) {
     var b = rsNubeBytes(kv[1]) + rsNubeBytes(kv[0]) + 16;
@@ -27993,7 +28408,8 @@ function rsNubeEmpaquetar(snapshot) {
 }
 
 // { idDocumento: contenido } -> snapshot { clave: texto }
-function rsNubeDesempaquetar(datos) {
+// tolerante = true: si falta algún lote se arma con lo que haya (nunca para guardar encima de datos buenos: solo para fusionar / recuperar)
+function rsNubeDesempaquetar(datos, tolerante) {
   var snapshot = {}, arr = {}, pie = {};
   Object.keys(datos).forEach(function (id) {
     var d = datos[id];
@@ -28004,22 +28420,26 @@ function rsNubeDesempaquetar(datos) {
   Object.keys(arr).forEach(function (k) {
     var todo = [], l = arr[k];
     for (var i = 0; i < l.length; i++) {
-      if (typeof l[i] !== "string") throw new Error("falta el lote " + i + " de " + k);
-      Array.prototype.push.apply(todo, JSON.parse(l[i]));
+      if (typeof l[i] !== "string") { if (tolerante) continue; throw new Error("falta el lote " + i + " de " + k); }
+      try { Array.prototype.push.apply(todo, JSON.parse(l[i])); }
+      catch (e) { if (tolerante) continue; throw e; }
     }
     snapshot[k] = JSON.stringify(todo);
   });
   Object.keys(pie).forEach(function (k) {
-    var l = pie[k];
-    for (var i = 0; i < l.length; i++) if (typeof l[i] !== "string") throw new Error("falta la pieza " + i + " de " + k);
-    snapshot[k] = l.join("");
+    var l = pie[k], completo = true;
+    for (var i = 0; i < l.length; i++) if (typeof l[i] !== "string") { if (tolerante) { completo = false; break; } throw new Error("falta la pieza " + i + " de " + k); }
+    if (completo) snapshot[k] = l.join("");
   });
   return snapshot;
 }
 
 // Lee el respaldo de la nube (v1 o v2). Si es v2 comprueba que cada documento coincida con el manifiesto.
-async function rsNubeLeer(uid) {
-  var col = rsNubeCol(uid), ultimoError = null;
+// FIX_NUBE: con opciones.tolerante, si tras reintentar sigue "incompleto" devuelve lo que haya (parcial: true)
+// en vez de fallar, para que el equipo pueda fusionar con sus datos y volver a subir una copia completa.
+async function rsNubeLeer(uid, opciones) {
+  var col = rsNubeCol(uid), ultimoError = null, tolerante = !!(opciones && opciones.tolerante);
+  var ultM = null, ultDatos = null, ultCache = false;
   for (var intento = 0; intento < 3; intento++) {
     var md = await col.doc("backup").get();
     if (!md.exists) return { existe: false };
@@ -28030,12 +28450,17 @@ async function rsNubeLeer(uid) {
     var datos = {}, ok = true;
     for (var i = 0; i < ids.length; i++) {
       var d = res[i].exists ? res[i].data() : null;
-      if (!d || d.h !== m.docs[ids[i]]) { ok = false; break; }
-      datos[ids[i]] = d;
+      if (d) datos[ids[i]] = d;
+      if (!d || d.h !== m.docs[ids[i]]) ok = false;
     }
     if (ok) return { existe: true, v: 2, meta: m, snapshot: rsNubeDesempaquetar(datos), fromCache: fromCache };
+    ultM = m; ultDatos = datos; ultCache = fromCache;
     ultimoError = new Error("respaldo en la nube incompleto o en actualización");
     await new Promise(function (r) { setTimeout(r, 800 * (intento + 1)); });
+  }
+  if (tolerante && ultM) {
+    try { if (window.RSMON) window.RSMON.reportar("nube-tolerante", "Respaldo repartido incompleto: se uso lectura tolerante y se volvera a subir una copia completa."); } catch (e0) {}
+    return { existe: true, v: 2, meta: ultM, snapshot: rsNubeDesempaquetar(ultDatos, true), fromCache: ultCache, parcial: true };
   }
   throw ultimoError;
 }
@@ -28188,6 +28613,21 @@ async function rsHydrateFromCloud(uid) {
     console.error("Error al recuperar respaldo de Firestore:", err);
     rsD.push("ERROR leyendo la nube: " + ((err && err.code) || "") + " " + String((err && err.message) || err).slice(0, 150));
     rsMostrarErrorNube(err, "lectura");
+    // FIX_NUBE: si la nube esta a medias NO se deja el programa vacio ni se pisan datos del equipo
+    try {
+      if (rsTieneDatosLocales(uid)) {
+        // hay datos aqui: se conservan y se marca para subirlos (la subida fusiona con lo que haya en la nube)
+        rsMarcarPendiente(); window.__rsReintentar = true; window.__rsAvisoSync = true;
+        setTimeout(rsReintentarSync, 3000);
+        rsD.push("Nube incompleta: se conservaron los datos de este telefono y se subiran");
+      } else {
+        var rsN2 = await rsNubeLeer(uid, { tolerante: true });
+        if (rsN2 && rsN2.existe && rsN2.parcial) {
+          Object.keys(rsN2.snapshot || {}).forEach(function (k2) { rsEscribirClaveNube(uid, k2, rsN2.snapshot[k2]); });
+          rsD.push("Nube incompleta: se cargo la mejor copia disponible (productos: " + rsDiagContar((rsN2.snapshot || {})["rs_clothes_products_v2"]) + ")");
+        }
+      }
+    } catch (e3) { console.error("RS sync: no se pudo recuperar la copia parcial:", e3); }
   }
   rsD.push("DESPUES -> productos: " + rsDiagLocal(uid, "rs_clothes_products_v2") + ", ventas: " + rsDiagLocal(uid, "rs_clothes_sales_v2"));
   window.__rsDiagInicio = rsD;
@@ -29319,7 +29759,16 @@ rsAuth.onAuthStateChanged(async function (user) {
         var snapshot = nube.snapshot || {};
         Object.keys(snapshot).forEach(function (k) { rsEscribirClaveNube(STAFF.ownerUid, k, snapshot[k]); });   // SYNC_FIX
       }
-    } catch (err) { console.error("Error al recuperar respaldo del negocio:", err); }
+    } catch (err) {
+      console.error("Error al recuperar respaldo del negocio:", err);
+      // FIX_NUBE: nube a medias y sin datos locales: se carga la mejor copia disponible
+      try {
+        if (!rsTieneDatosLocales(STAFF.ownerUid)) {
+          var n2 = await rsNubeLeer(STAFF.ownerUid, { tolerante: true });
+          if (n2 && n2.existe && n2.parcial) Object.keys(n2.snapshot || {}).forEach(function (k) { rsEscribirClaveNube(STAFF.ownerUid, k, n2.snapshot[k]); });
+        }
+      } catch (e4) { /* sin mas opciones */ }
+    }
   };
 
   var _sincronizar = rsSyncToCloud;
@@ -29361,7 +29810,7 @@ rsAuth.onAuthStateChanged(async function (user) {
           var md = await ref.get({ source: "server" });
           var atNube = md.exists ? ((md.data() || {}).updatedAt || null) : null;
           if (atNube && atNube !== sello) {
-            var enNube = await rsNubeLeer(dueno);
+            var enNube = await rsNubeLeer(dueno, { tolerante: true });   // FIX_NUBE: una nube a medias ya no bloquea el guardado
             final = mezclarSnapshots(enNube.snapshot || {}, snapshot); conflicto = true;
           }
           try { await rsNubeEscribirV2(dueno, final, { updatedAt: nuevo, updatedBy: miId() }, atNube); break; }
