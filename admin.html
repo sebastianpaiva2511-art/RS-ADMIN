@@ -929,7 +929,7 @@ const normLog = (x, id) => {
     quantity: +(x.quantity || x.cantidadItems) || 0, amount: +(x.amount ?? x.montoUsd) || 0,
     cost: x.cost == null ? null : +x.cost, profit: x.profit == null ? null : +x.profit,
     oldValue: x.oldValue ?? x.precioAnterior ?? x.stockAnterior ?? null, newValue: x.newValue ?? x.precioNuevo ?? x.stockNuevo ?? null,
-    note: String(x.note || x.reason || ''), createdAt: toDate(x.createdAt || x.creadoEn || x.fecha) };
+    note: String(x.note || x.reason || ''), createdAt: toDate(x.createdAt || x.creadoEn || x.fecha), raw: x };
 };
 
 async function loadActivity(u) {
@@ -1078,8 +1078,105 @@ function renderActivityDetail() {
       : '<tr><td colspan="3" class="empty">Este usuario aún no tiene actividad registrada</td></tr>') + '</tbody></table></div>' +
     (rows.length > actLimit ? '<div class="more"><button class="btn btn-secondary btn-sm" onclick="actLimit += 25; renderActivityDetail()">Mostrar más</button></div>' : '') + '</div>';
 
-  $('act-detail').innerHTML = summary + weekly + actions;
+  $('act-detail').innerHTML = summary + weekly + ventasRecuperablesCard(logs) + actions;
 }
+
+// ============================================================
+// VENTAS REGISTRADAS (PARA RECUPERAR): lista las ventas que quedaron en el registro de actividad del cliente,
+// para compararlas con su historial y reconstruir lo que se perdió. Solo lectura: no modifica nada del cliente.
+// ============================================================
+let vrDesde = null;   // null = últimos 7 días por defecto; '' = todas
+const ymdLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function vrVentas(logs) {
+  if (vrDesde === null) vrDesde = ymdLocal(new Date(Date.now() - 7 * DAY));
+  const desde = vrDesde ? new Date(vrDesde + 'T00:00:00') : null, vistos = {};
+  return logs.filter(l => l.type === 'sale' && (!desde || l.createdAt >= desde)).filter(l => {
+    const id = l.raw && l.raw.ventaId != null ? String(l.raw.ventaId) : l.id;
+    if (vistos[id]) return false; vistos[id] = true; return true;
+  }).sort((a, b) => a.createdAt - b.createdAt).map(l => {
+    const r = l.raw || {};
+    const prods = (l.items && l.items.length ? l.items : [{ product: l.product, quantity: l.quantity || 1 }]).map(i => i.product + ' x' + i.quantity).join(', ');
+    return { ventaId: r.ventaId != null ? String(r.ventaId) : '', fecha: r.fechaVenta || fmtDateTime(l.createdAt), registrada: fmtDateTime(l.createdAt),
+      cliente: r.cliente || 'Cliente General', metodo: r.metodoPago || '', usd: l.amount, bs: +r.montoBs || 0, productos: prods,
+      credito: /cr[eé]dito|cxc/i.test(String(r.metodoPago || '')) };
+  });
+}
+function vrCSV(rows) {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  return '\ufeff' + [['Ticket', 'Fecha de la venta', 'Cliente', 'Método de pago', 'Total USD', 'Total Bs', 'Productos', 'Tipo'].map(q).join(',')]
+    .concat(rows.map(r => [r.ventaId, r.fecha, r.cliente, r.metodo, r.usd.toFixed(2), r.bs.toFixed(2), r.productos, r.credito ? 'Crédito' : 'Contado'].map(q).join(','))).join('\r\n');
+}
+function descargarVentasCSV() {
+  const u = USERS.find(x => x.id === actSelected), logs = ACT_CACHE[actSelected]; if (!u || !logs) return;
+  const rows = vrVentas(logs);
+  if (!rows.length) { showToast('No hay ventas en ese período', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([vrCSV(rows)], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'ventas-' + String(u.email || u.id).replace(/[^a-z0-9]+/gi, '_') + '-' + ymdLocal(new Date()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+// ---- Recuperar ventas en el sistema del cliente (orden desde el panel) ----
+// El panel NO escribe en los datos del cliente: deja una orden en recuperaciones/{uid}. Cuando el dueño abre
+// su programa, su propio sistema agrega las ventas de contado que falten (solo agrega; no toca inventario ni créditos).
+async function enviarRecuperacion() {
+  const u = USERS.find(x => x.id === actSelected);
+  if (!u) { showToast('Elige primero un cliente', 'error'); return; }
+  if (!vrDesde) { showToast('Elige la fecha "Desde" (no se permite "todas")', 'error'); return; }
+  try {
+    const ref = db.collection('recuperaciones').doc(u.id);
+    const cur = await ref.get();
+    const est = cur.exists ? (cur.data().estado || '') : '';
+    if (est === 'pendiente' || est === 'en_proceso') { alert('Ya hay una orden ' + (est === 'pendiente' ? 'pendiente' : 'en proceso') + ' para este cliente. Usa "Ver estado".'); return; }
+    if (!confirm('Se enviará una orden al sistema de ' + (u.email || u.id) + ' para que agregue a su historial las ventas de contado del registro de actividad que le falten desde ' + vrDesde + '.\n\nSolo AGREGA ventas: no borra ni cambia nada, no modifica el inventario y no recupera ventas a crédito.\nSe aplica sola cuando el dueño abra su programa con internet.\n\n¿Enviar la orden?')) return;
+    await ref.set({ estado: 'pendiente', desde: vrDesde, creadoEn: firebase.firestore.FieldValue.serverTimestamp(), creadoPor: (currentAdmin && currentAdmin.email) || '' });
+    showToast('Orden enviada. Se aplicará cuando el dueño abra su programa.', 'success');
+  } catch (e) {
+    console.error('Error enviando orden de recuperación:', e);
+    showToast('No se pudo enviar la orden (' + ((e && e.code) || 'error') + '). Revisa las reglas de Firestore.', 'error');
+  }
+}
+async function estadoRecuperacion() {
+  const u = USERS.find(x => x.id === actSelected);
+  if (!u) { showToast('Elige primero un cliente', 'error'); return; }
+  try {
+    const ref = db.collection('recuperaciones').doc(u.id);
+    const cur = await ref.get();
+    if (!cur.exists) { alert('No hay ninguna orden de recuperación para este cliente.'); return; }
+    const o = cur.data() || {};
+    const cuando = f => { try { return f && f.toDate ? f.toDate().toLocaleString('es-VE') : '-'; } catch (e) { return '-'; } };
+    if (o.estado === 'pendiente') {
+      if (confirm('PENDIENTE: enviada el ' + cuando(o.creadoEn) + ' (ventas desde ' + (o.desde || '-') + ').\nSe aplicará cuando el dueño abra su programa con internet.\n\n¿Quieres CANCELAR esta orden?')) {
+        await ref.delete();
+        showToast('Orden cancelada', 'success');
+      }
+      return;
+    }
+    if (o.estado === 'en_proceso') { alert('EN PROCESO: el sistema del cliente la está aplicando ahora. Consulta de nuevo en un momento.'); return; }
+    if (o.estado === 'hecho') {
+      alert('LISTO (' + cuando(o.finalizadoEn) + '):\n• Ventas agregadas: ' + (o.recuperadas || 0) + '\n• Ventas a crédito sin recuperar: ' + (o.omitidasCredito || 0) + '\n' + ((o.ids && o.ids.length) ? '• Tickets: ' + o.ids.join(', ') + '\n' : '') + '\nRecuerda pedirle al cliente que revise las existencias de esos productos: el inventario no se modifica.');
+      return;
+    }
+    alert('ERROR (' + cuando(o.finalizadoEn) + '): ' + (o.error || 'sin detalle') + '\n\nPuedes enviar la orden otra vez.');
+  } catch (e) {
+    console.error('Error leyendo la orden de recuperación:', e);
+    showToast('No se pudo consultar la orden (' + ((e && e.code) || 'error') + ')', 'error');
+  }
+}
+
+function ventasRecuperablesCard(logs) {
+  const rows = vrVentas(logs), total = rows.reduce((t, r) => t + r.usd, 0);
+  return '<div class="card"><div class="card-head"><div><h2>Ventas registradas (para recuperar)</h2><p class="sub">Ventas que quedaron en el registro de actividad de este cliente. Compáralas con su historial para ver cuáles se perdieron. Se leen hasta las últimas 1000 acciones del cliente.</p></div></div>' +
+    '<div class="toolbar" style="margin-bottom:12px"><label style="font-size:12px;display:flex;gap:8px;align-items:center">Desde <input type="date" value="' + esc(vrDesde || '') + '" onchange="vrDesde = this.value; renderActivityDetail()"></label>' +
+    '<button class="btn btn-secondary btn-sm" onclick="descargarVentasCSV()">Descargar CSV</button>' +
+    '<button class="btn btn-primary btn-sm" onclick="enviarRecuperacion()">Recuperar en el cliente</button>' +
+    '<button class="btn btn-secondary btn-sm" onclick="estadoRecuperacion()">Ver estado</button></div>' +
+    '<p class="sub" style="margin-bottom:10px">' + rows.length + (rows.length === 1 ? ' venta' : ' ventas') + ' · ' + money(total) + '</p>' +
+    '<div class="table-wrap"><table class="rt"><thead><tr><th>Fecha</th><th>Cliente</th><th>Pago</th><th class="num">Total</th><th>Productos</th></tr></thead><tbody>' +
+    (rows.length ? rows.slice(-60).reverse().map(r => '<tr><td class="cell-main" style="white-space:nowrap">' + esc(r.fecha) + '</td><td data-label="Cliente">' + esc(r.cliente) + '</td><td data-label="Pago">' + esc(r.metodo) + (r.credito ? ' <span class="badge st-overdue">Crédito</span>' : '') + '</td><td class="num" data-label="Total">' + money(r.usd) + '</td><td data-label="Productos">' + esc(r.productos) + '</td></tr>').join('')
+      : '<tr><td colspan="5" class="empty">No hay ventas registradas en ese período</td></tr>') + '</tbody></table></div>' +
+    (rows.length > 60 ? '<p class="sub" style="margin-top:8px">Se muestran las 60 más recientes. El CSV trae todas.</p>' : '') + '</div>';
+}
+
 // ---- Compartir resumen semanal por WhatsApp / copiar ----
 function weeklyReportText(u) {
   const logs = ACT_CACHE[u.id] || [], now = new Date(), cur = salesSummary(logs, new Date(now - 7 * DAY), now);
