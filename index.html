@@ -6,7 +6,7 @@
   <script id="rs-monitor-js">
   (function () {
     "use strict";
-    var VERSION = "2026-12-09-diag";          // cambia este texto en cada actualizacion para saber que version dio el error
+    var VERSION = "2026-12-15-cuentas";          // cambia este texto en cada actualizacion para saber que version dio el error
     var COLA = "rsmon_cola", MAX_SESION = 25, REPETIDO_MS = 600000;
     var vistos = {}, enviadosSesion = 0, enviando = false;
 
@@ -92,18 +92,14 @@
   })();
   </script>
   <!-- INDES_SEGURIDAD: política de contenido (CSP), referrer y anti-iframe. -->
-  <!-- PRUEBA: CSP desactivada temporalmente. Para reactivar, quita este comentario.
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://ve.dolarapi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' blob: data: about: https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-  -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <!-- PRUEBA: anti-iframe desactivado temporalmente. Para reactivar, quita este comentario.
   <script>
   /* Anti-clickjacking: GitHub Pages no permite el encabezado frame-ancestors, así que si la página
      se abre dentro de un iframe ajeno, se oculta y se intenta salir al nivel superior. */
   try { if (window.top !== window.self) { document.documentElement.style.display = "none"; window.top.location = window.self.location; } }
   catch (e) { document.documentElement.style.display = "none"; }
   </script>
-  -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO / COMPARTIR: es un sistema privado con inicio de sesión, por eso no se indexa en buscadores -->
@@ -5077,6 +5073,13 @@ document.addEventListener("DOMContentLoaded", function () {
           <button type="button" id="btn-optimizar-programa" class="btn btn-help" style="width: 100%; padding: 10px;" onclick="window.RS.optimizarPrograma()">Optimizar programa</button>
         </div>
 
+        <!-- RECUPERAR VENTAS (oculto para clientes: se enciende con RS_RECUPERAR_VENTAS_CLIENTE = true) -->
+        <div class="card" id="rs-card-recuperar-ventas" style="display: none; max-width: 500px; margin: 14px auto 0;">
+          <h2 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;">Recuperar ventas</h2>
+          <p style="font-size: 11px; color: #64748b; margin-bottom: 12px;">Si se perdieron ventas recientes (por ejemplo, tras borrar los datos del navegador), busca en el registro de actividad las ventas que ya no están en el programa y te deja recuperarlas. Tú revisas la lista antes de confirmar.</p>
+          <button type="button" class="btn btn-help" style="width: 100%; padding: 10px;" onclick="window.RS.recuperarVentasActividad()">Buscar ventas perdidas</button>
+        </div>
+
         <!-- COPIA DE SEGURIDAD (BACKUP & RESTORE) -->
         <div class="card" style="max-width: 500px; margin: 14px auto 0;">
           <h2 style="font-size: 16px; font-weight: 800; margin-bottom: 4px;"><svg class="rs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Copia de Seguridad</h2>
@@ -8130,6 +8133,9 @@ document.addEventListener("DOMContentLoaded", function () {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
           <h2 class="cam-fs-title">Escáner de Código de Barras</h2>
+          <button type="button" id="btn-cam-switch" class="cam-fs-iconbtn" aria-label="Cambiar cámara" title="Cambiar cámara">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.5 9a9 9 0 0 1 14.8-3.4L23 10M1 14l4.7 4.4A9 9 0 0 0 20.5 15"></path></svg>
+          </button>
           <button type="button" id="btn-cam-torch" class="cam-fs-iconbtn" aria-label="Linterna" aria-pressed="false" title="Linterna">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
           </button>
@@ -8934,7 +8940,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
           }
           const rsDescartados = ["products", "cxc", "sales", "cxp"].reduce(function (a, c) { return a + (Array.isArray(data[c]) ? data[c].length - rsSoloObjetos(data[c], true).length : 0); }, 0);
-          const confirmado = confirm("¿Seguro que deseas restaurar esta copia de seguridad? Esto reemplazará por completo los datos actuales (productos, créditos, ventas, categorías y configuración) en este dispositivo.");
+          const confirmado = confirm("¿Seguro que deseas restaurar esta copia de seguridad en la cuenta " + ((typeof rsAuth !== "undefined" && rsAuth && rsAuth.currentUser && rsAuth.currentUser.email) || "actual") + "? Esto reemplazará por completo los datos actuales (productos, créditos, ventas, categorías y configuración) en este dispositivo.");
           if (!confirmado) return;
 
           // Protección extra: avisar si la copia tiene MENOS ventas que los datos actuales
@@ -14535,6 +14541,24 @@ const msgCosto = (infoProm.hayCosto && Math.abs((Number(product.cost) || 0) - co
         return '<span style="display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:2px 8px;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;white-space:nowrap;">🏷️ ' + rsPromoEsc(texto || rsEtiquetaPromo()) + "</span>";
       }
       // Línea con el nombre de la promo, para colocar debajo de un artículo
+      function rsImporteCxc(it) {
+        return Math.round((Number(it.price) || 0) * (Number(it.quantity) || 1) * 100) / 100;
+      }
+      // Cuentas por Cobrar: día (dd/mm/aaaa) de una compra
+      function rsDiaCxc(fecha) {
+        const t = rsParseFechaHoraCxc(fecha);
+        if (isNaN(t)) return "Sin fecha";
+        const d = new Date(t), p = n => String(n).padStart(2, "0");
+        return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+      }
+      function rsNombreDiaCxc(dia) {
+        const x = dia.split("/");
+        return x.length === 3 ? new Date(+x[2], x[1] - 1, +x[0]).toLocaleDateString("es-VE", { weekday: "long" }) + " " + dia : dia;
+      }
+      function rsUnitarioCxc(it, fmt) {
+        const q = Number(it.quantity) || 1;
+        return q === 1 ? "" : q + " × " + fmt(it.price);
+      }
       function rsLineaPromoItemHtml(it, tam, credito) {
         if (!rsEsItemPromo(it)) return "";
         const ah = Number(credito ? (it.ofertaVol.ahorroCredito != null ? it.ofertaVol.ahorroCredito : it.ofertaVol.ahorro) : it.ofertaVol.ahorro) || 0;
@@ -17723,7 +17747,7 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
             const itemsHtml = items.map(it => `
               <div style="display: flex; justify-content: space-between; font-size: 10.5px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0;">
                 <span>${it.quantity ? E(it.quantity) + "x " : ""}${E(it.name)}${it.date ? `<br/><span style="color: #94a3b8; font-size: 9px;">🕒 ${E(it.date)}</span>` : ""}${rsLineaPromoItemHtml(it, 9.5, true)}</span>
-                <strong>${formatUSD(it.price)}</strong>
+                <strong>${formatUSD(rsImporteCxc(it))}</strong>
               </div>`).join("") || '<p style="color: #94a3b8; font-size: 10.5px; margin: 2px 0;">Detalle directo registrado.</p>';
             const paysHtml = pays.map(p => `
               <div style="background-color: #ffffff; border: 1px solid #e2e8f0; padding: 5px 8px; border-radius: 8px; margin-bottom: 4px; font-size: 10.5px;">
@@ -17758,6 +17782,7 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
         },
 
         abrirReciboCiclo: function (cxcId, idx) {
+          document.getElementById("rc-select-abono").style.display = "";
           const cxc = state.cxc.find(c => c.id === cxcId);
           const ciclo = cxc && (cxc.ciclosCerrados || [])[idx];
           if (!ciclo) return;
@@ -17787,10 +17812,21 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
           // NUEVO: recibo de un ciclo cerrado (Cuentas Anteriores)
           if (r.cicloCuenta) return { r: r, cuenta: r.cicloCuenta };
           const cuenta = (r.kind === "cxp" ? state.cxp : state.cxc).find(c => c.id === r.id);
-          return cuenta ? { r: r, cuenta: cuenta } : null;
+          return cuenta ? { r: r, cuenta: r.dia ? Object.assign({}, cuenta, { _dia: r.dia }) : cuenta } : null;
+        },
+
+        abrirReciboDia: function (dia) {
+          window.RS.abrirReciboCuenta("cxc");
+          const r = window.__reciboCuenta;
+          if (!r) return;
+          r.dia = dia;
+          r.idx = -1;
+          document.getElementById("rc-select-abono").style.display = "none";
+          window.RS.reciboCuentaSet();
         },
 
         abrirReciboCuenta: function (kind) {
+          document.getElementById("rc-select-abono").style.display = "";
           const id = kind === "cxp" ? state.activeCxpId : state.activeCxCId;
           const cuenta = (kind === "cxp" ? state.cxp : state.cxc).find(c => c.id === id);
           if (!cuenta) return;
@@ -17864,7 +17900,9 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
           const ancho = esCarta ? "190mm" : (formato === "80mm" ? "76mm" : "54mm");
           const base = esCarta ? "12px" : (formato === "80mm" ? "10px" : "8.5px");
           const tit = esCarta ? "18px" : (formato === "80mm" ? "13px" : "11px");
-          const titulo = p ? (esCxp ? "COMPROBANTE DE PAGO" : "RECIBO DE ABONO") : "ESTADO DE CUENTA";
+          const dia = c._dia || "";
+          const itemsRecibo = dia ? (c.items || []).filter(it => rsDiaCxc(it.date) === dia) : (c.items || []);
+          const titulo = dia ? "COMPRAS DEL DÍA" : p ? (esCxp ? "COMPROBANTE DE PAGO" : "RECIBO DE ABONO") : "ESTADO DE CUENTA";
           const nro = (esCxp ? "CP-" : "CC-") + (String(c.id).replace(/\D/g, "").slice(-6) || "0") + (p ? "-" + (pays.length - idx) : "");
           const cfg = state.config || {};
           const nombre = esCxp ? c.providerName : c.clientName;
@@ -17877,6 +17915,7 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
           cab += f("N° Recibo:", nro);
           cab += f(p ? "Fecha/Hora del " + (esCxp ? "pago" : "abono") + ":" : "Fecha/Hora:", E(p ? p.date : getNowFormatted()));
           if (p) cab += f("Emitido:", E(getNowFormatted()));
+          if (dia) cab += f("Compras del:", E(rsNombreDiaCxc(dia)));
           cab += f("Vence:", E(formatFechaCorta(c.dueDate)));
           if (p) {
             cab += f("Método:", E(p.method || "-"));
@@ -17900,16 +17939,21 @@ Estado: ${venta.paid ? "PAGADO" : "CRÉDITO"}
             res += `<div class="f tot"><span>SALDO PENDIENTE:</span><span>${M(pendiente)}</span></div>`;
           }
           res += `<div class="f" style="font-size:.85em;color:#64748b;"><span>Tasa aplicada:</span><span>${tasa.toFixed(2)} Bs/USD</span></div>`;
+          if (dia) {
+            res = `<div class="f tot"><span>TOTAL DE ESE DÍA:</span><span>${M(itemsRecibo.reduce((t, it) => t + rsImporteCxc(it), 0))}</span></div>`;
+            res += f("Saldo pendiente de toda la cuenta:", M(pendiente));
+            res += `<div class="f" style="font-size:.85em;color:#64748b;"><span>Tasa aplicada:</span><span>${tasa.toFixed(2)} Bs/USD</span></div>`;
+          }
           const saldada = (p ? saldoPost : pendiente) < 0.01;
 
           let det = "";
           if (!esCxp) {
-            det += `<div class="sec">Movimientos / Compras${rsItemsPromo(c.items).length ? " — 🏷️ " + rsEtiquetaPromo() : ""}</div>` + ((c.items || []).map(it =>
-              `<div class="mov"><span>${it.quantity ? E(it.quantity) + "x " : ""}${E(it.name)}${it.date ? `<br><small>${E(it.date)}</small>` : ""}${rsEsItemPromo(it) ? `<br><small><b>🏷️ ${E(rsNombrePromoItem(it))}</b></small>` : ""}</span><b>${M(it.price)}</b></div>`
+            det += `<div class="sec">Movimientos / Compras${rsItemsPromo(c.items).length ? " — 🏷️ " + rsEtiquetaPromo() : ""}</div>` + (itemsRecibo.map(it =>
+              `<div class="mov"><span>${it.quantity ? E(it.quantity) + "x " : ""}${E(it.name)}${rsUnitarioCxc(it, M) ? `<br><small>${rsUnitarioCxc(it, M)}</small>` : ""}${it.date ? `<br><small>${E(it.date)}</small>` : ""}${rsEsItemPromo(it) ? `<br><small><b>🏷️ ${E(rsNombrePromoItem(it))}</b></small>` : ""}</span><b>${M(rsImporteCxc(it))}</b></div>`
             ).join("") || `<div class="mov"><small>Detalle directo registrado.</small></div>`);
           }
-          det += `<div class="sec">Historial de ${esCxp ? "pagos" : "abonos"}</div>`;
-          det += pays.length ? pays.map((x, i) => ({ x: x, i: i })).reverse().map(o =>
+          if (!dia) det += `<div class="sec">Historial de ${esCxp ? "pagos" : "abonos"}</div>`;
+          if (!dia) det += pays.length ? pays.map((x, i) => ({ x: x, i: i })).reverse().map(o =>
             `<div class="mov${o.i === idx ? " sel" : ""}"><span>#${pays.length - o.i} · ${E(o.x.date)}<br><small>${E(o.x.method || "-")}${o.x.note ? " — " + E(o.x.note) : ""}</small></span><b>${M(o.x.amount)}${o.i === idx ? " ◄" : ""}</b></div>`
           ).join("") : `<div class="mov"><small>Sin ${esCxp ? "pagos" : "abonos"} registrados.</small></div>`;
 
@@ -17997,12 +18041,22 @@ ${det}
           `).join("") || '<p style="color: #94a3b8; font-size: 11px;">No hay abonos registrados.</p>';
 
           const itemsList = document.getElementById("cxc-modal-items-list");
-          itemsList.innerHTML = (cxc.items || []).map(it => `
+          const _dias = new Map();
+          (cxc.items || []).forEach(it => {
+            const d = rsDiaCxc(it.date);
+            if (!_dias.has(d)) _dias.set(d, []);
+            _dias.get(d).push(it);
+          });
+          itemsList.innerHTML = Array.from(_dias).map(([dia, lista]) => `
+            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 11.5px; color: #0041cc; text-transform: capitalize; margin-top: 10px; padding-bottom: 3px; border-bottom: 1.5px solid #0052ff;">
+              <span>📅 ${rsNombreDiaCxc(dia)}</span><span>${formatUSD(lista.reduce((t, it) => t + rsImporteCxc(it), 0))}</span>
+            </div>` + lista.map(it => `
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 4px 0; border-bottom: 1px dashed #e2e8f0;">
-              <span>${it.quantity ? it.quantity + 'x ' : ''}${it.name}${it.date ? `<br/><span style="color: #94a3b8; font-size: 9px;">🕒 ${it.date}</span>` : ''}${rsLineaPromoItemHtml(it, 10, true)}</span>
-              <strong>${formatUSD(it.price)}</strong>
-            </div>
-          `).join("") || '<p style="color: #94a3b8; font-size: 11px;">Detalle directo registrado.</p>';
+              <span>${it.quantity ? it.quantity + 'x ' : ''}${it.name}${rsUnitarioCxc(it, formatUSD) ? `<br/><span style="color: #64748b; font-size: 9.5px;">${rsUnitarioCxc(it, formatUSD)}</span>` : ''}${it.date ? `<br/><span style="color: #94a3b8; font-size: 9px;">🕒 ${it.date}</span>` : ''}${rsLineaPromoItemHtml(it, 10, true)}</span>
+              <strong>${formatUSD(rsImporteCxc(it))}</strong>
+            </div>`).join("") + `
+            <button type="button" class="btn btn-help" style="width: 100%; margin-top: 6px; background-color: #eff6ff; border: 1.5px solid #0052ff; color: #0041cc; font-weight: 800;" onclick="window.RS.abrirReciboDia('${dia}')">🖨️ Imprimir ticket de este día</button>`
+          ).join("") || '<p style="color: #94a3b8; font-size: 11px;">Detalle directo registrado.</p>';
 
           // Etiqueta explícita cuando la deuda proviene de una promoción / paquete
           const _promosCxc = rsItemsPromo(cxc.items).length;
@@ -19816,9 +19870,7 @@ ${det}
             cam.scanner = scanner;
             let leido = false;
 
-            await scanner.start(
-              { facingMode: "environment" },
-              { fps: 12 },
+            await rsArrancarEscaner(scanner,
               function (textoDecodificado) {
                 if (leido) return;
                 const chkC = document.getElementById("cam-continuo-chk");
@@ -20360,7 +20412,7 @@ ${det}
             b.onclick = function () { window.RS.pwAbrirModal(); };
             document.body.appendChild(b);
           }
-          if (!lista.length && !R._pwUnsub) b.style.display = "none";
+          if (!lista.length) b.style.display = "none";
           else {
             b.textContent = "🛍️ Pedidos de clientes (" + lista.length + ")";
             b.style.background = nuevos ? "#0052ff" : "#64748b";
@@ -20792,7 +20844,7 @@ ${state.config.name || 'RS Moda & Estilo'}
             items.forEach(function (it, i) {
               const cant = it.quantity ? it.quantity + " x " : "";
               const f = soloFecha(it.date);
-              L.push((i + 1) + ". " + cant + (it.name || "Artículo") + " - " + formatUSD(it.price) + (f ? " (" + f + ")" : ""));
+              L.push((i + 1) + ". " + cant + (it.name || "Artículo") + " - " + formatUSD(rsImporteCxc(it)) + (f ? " (" + f + ")" : ""));
               if (rsEsItemPromo(it)) L.push("   🏷️ PROMOCIÓN: " + rsNombrePromoItem(it));
             });
           } else {
@@ -26024,6 +26076,268 @@ ${state.config.name || 'RS Moda & Estilo'}
         location.reload();
       };
 
+
+      // ============================================================
+      // CÁMARA DEL ESCÁNER: pide la cámara TRASERA (primero obligatoria, luego preferida, luego cualquiera),
+      // con enfoque continuo y buena resolución; recuerda la cámara elegida y permite cambiarla.
+      // ============================================================
+      async function rsArrancarEscaner(scanner, alLeer, alFallar) {
+        const cam = window.RS._cam || {};
+        let pref = cam.camIdForzado || null;
+        if (!pref) { try { pref = window.localStorage.getItem("rs_cam_id"); } catch (e) {} }
+        const mejora = { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] };
+        const intentos = [];
+        if (pref) intentos.push([pref, { fps: 12 }]);
+        intentos.push([{ facingMode: { exact: "environment" } }, { fps: 12, videoConstraints: Object.assign({ facingMode: { exact: "environment" } }, mejora) }]);
+        intentos.push([{ facingMode: "environment" }, { fps: 12, videoConstraints: Object.assign({ facingMode: "environment" }, mejora) }]);
+        intentos.push([{ facingMode: "environment" }, { fps: 12 }]);
+        let ultimo = null;
+        for (let i = 0; i < intentos.length; i++) {
+          try {
+            await scanner.start(intentos[i][0], intentos[i][1], alLeer, alFallar);
+            if (cam.camIdForzado) { try { window.localStorage.setItem("rs_cam_id", cam.camIdForzado); } catch (e) {} cam.camIdForzado = null; }
+            return;
+          } catch (e) {
+            ultimo = e;
+            if (e && (e.name === "NotAllowedError" || /permission|denied/i.test(String((e && e.message) || e)))) throw e;
+          }
+        }
+        throw ultimo || new Error("camara");
+      }
+      document.addEventListener("click", async function (ev) {
+        const b = ev.target && ev.target.closest && ev.target.closest("#btn-cam-switch");
+        if (!b) return;
+        const cam = window.RS._cam;
+        if (!cam || !cam.scanner || cam.cambiando) return;
+        cam.cambiando = true;
+        try {
+          let cams = [];
+          try { cams = await window.Html5Qrcode.getCameras(); } catch (x) {}
+          if (!cams || cams.length < 2) { showToast("Este dispositivo solo muestra una cámara.", "error"); return; }
+          let actual = null;
+          try { const v = document.querySelector("#rs-cam-reader video"); const t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; actual = t && t.getSettings && t.getSettings().deviceId; } catch (x) {}
+          let i = -1; cams.forEach(function (c, k) { if (c.id === actual) i = k; });
+          cam.camIdForzado = cams[(i + 1) % cams.length].id;
+          const destino = cam.destino;
+          await window.RS.cerrarCamaraEscaner();
+          await window.RS.abrirCamaraEscaner(typeof destino === "string" ? destino : null);
+        } finally { cam.cambiando = false; }
+      });
+
+      // ============================================================
+      // RECUPERAR VENTAS DESDE LA ACTIVIDAD (solo dueño). Lee el registro de actividad (activityLog),
+      // propone las ventas que no están en el programa y, al confirmar, las agrega. No toca el inventario
+      // ni las cuentas por cobrar. No duplica ventas que ya existen ni las anuladas.
+      // ============================================================
+      function rsRvFaltantes(docs, desdeISO) {
+        const existentes = {};
+        (state.sales || []).forEach(function (v) { if (v && v.id !== undefined) existentes[String(v.id)] = true; });
+        (state.anulados || []).forEach(function (a) { if (a && a.id !== undefined) existentes[String(a.id)] = true; });
+        const vistos = {}, out = [];
+        docs.forEach(function (d) {
+          if (!d || d.tipo !== "venta" || d.ventaId === undefined || d.ventaId === null) return;
+          const id = String(d.ventaId);
+          if (existentes[id] || vistos[id]) return;
+          if (desdeISO && String(d.fecha || "") < desdeISO) return;
+          vistos[id] = true; out.push(d);
+        });
+        out.sort(function (a, b) { return String(a.fecha || "").localeCompare(String(b.fecha || "")); });
+        return out;
+      }
+      function rsRvEsCredito(d) { return /cr[eé]dito|cxc/i.test(String(d.metodoPago || "")); }
+      function rsRvConstruirVenta(d) {
+        const items = Array.isArray(d.items) ? d.items.map(function (it) {
+          return { id: it.id, name: it.nombre || "", price: Number(it.precio) || 0, quantity: Number(it.cantidad) || 0 };
+        }) : [];
+        const total = Number(d.montoUsd) || 0;
+        return {
+          id: d.ventaId, date: d.fechaVenta || "", clientName: d.cliente || "Cliente General", clientEmail: "",
+          paymentMethod: d.metodoPago || "Efectivo", payments: null, items: items,
+          subtotalExentoUsd: total, baseGravadaUsd: 0, conIva: false, ivaRate: 0, ivaIncluido: true,
+          subtotalUsd: total, discountUsd: 0, ivaUsd: 0, totalUsd: total, totalBs: Number(d.montoBs) || 0,
+          note: "Venta recuperada desde el registro de actividad", reference: "", conIgtf: false, igtfBaseUsd: 0, igtfUsd: 0,
+          totalConIgtfUsd: total, recuperada: true
+        };
+      }
+
+      // INTERRUPTOR: por ahora la recuperación de ventas se hace desde el panel de administración.
+      // Para que cada dueño la vea en Configuración, cambia false por true.
+      const RS_RECUPERAR_VENTAS_CLIENTE = false;
+      (function () {
+        const c = document.getElementById("rs-card-recuperar-ventas");
+        if (c && RS_RECUPERAR_VENTAS_CLIENTE) c.style.display = "";
+      })();
+
+      window.RS.recuperarVentasActividad = async function () {
+        if (!RS_RECUPERAR_VENTAS_CLIENTE) { alert("Esta opción la realiza soporte. Escríbenos y la recuperamos por ti."); return; }
+        if (window.__RS_ES_EMPLEADO) { alert("Solo el dueño de la cuenta puede recuperar ventas."); return; }
+        if (typeof rsRequiereAdmin === "function" && !rsRequiereAdmin("recuperar ventas")) return;
+        const uid = window.__RS_UID;
+        if (!uid || typeof rsDb === "undefined" || !rsDb || !rsAuth || !rsAuth.currentUser) { alert("Inicia sesión para usar esta opción."); return; }
+        if (!navigator.onLine) { alert("Sin internet: no se puede consultar el registro de actividad."); return; }
+
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:12px;";
+        const hace7 = new Date(Date.now() - 7 * 86400000);
+        const p2 = function (x) { return String(x).padStart(2, "0"); };
+        const ymd7 = hace7.getFullYear() + "-" + p2(hace7.getMonth() + 1) + "-" + p2(hace7.getDate());
+        ov.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:14px;">' +
+          '<h3 style="margin:0 0 6px;font-size:16px;font-weight:800;">Recuperar ventas</h3>' +
+          '<p style="font-size:11px;color:#64748b;margin:0 0 8px;">Busca en el registro de actividad las ventas que no están en el programa. El inventario no se modifica: revisa luego las existencias de esos productos.</p>' +
+          '<div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;"><div style="flex:1;"><label style="font-size:10px;">Buscar desde:</label>' +
+          '<input type="date" id="rs-rv-desde" class="form-input" style="font-size:12px;" value="' + ymd7 + '"></div>' +
+          '<button type="button" id="rs-rv-buscar" class="btn btn-primary">Buscar</button></div>' +
+          '<div id="rs-rv-res" style="font-size:12px;"></div>' +
+          '<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" id="rs-rv-ok" class="btn btn-primary" style="flex:1;display:none;">Recuperar seleccionadas</button>' +
+          '<button type="button" id="rs-rv-cerrar" class="btn btn-help" style="flex:1;">Cerrar</button></div></div>';
+        document.body.appendChild(ov);
+        const res = ov.querySelector("#rs-rv-res"), btnOk = ov.querySelector("#rs-rv-ok");
+        let lista = [];
+        ov.querySelector("#rs-rv-cerrar").onclick = function () { ov.remove(); };
+
+        ov.querySelector("#rs-rv-buscar").onclick = async function () {
+          res.textContent = "Buscando…"; btnOk.style.display = "none";
+          try {
+            const uids = [uid];
+            if (rsAuth.currentUser.uid && uids.indexOf(rsAuth.currentUser.uid) === -1) uids.push(rsAuth.currentUser.uid);
+            let docs = [];
+            for (let i = 0; i < uids.length; i++) {
+              const snap = await rsDb.collection("activityLog").where("userId", "==", uids[i]).where("tipo", "==", "venta").get();
+              snap.forEach(function (d) { docs.push(d.data()); });
+            }
+            const desde = ov.querySelector("#rs-rv-desde").value || "";
+            lista = rsRvFaltantes(docs, desde);
+            if (!lista.length) { res.innerHTML = '<p style="color:#059669;font-weight:700;">No falta ninguna venta desde esa fecha.</p>'; return; }
+            res.innerHTML = '<p style="font-weight:700;margin:0 0 6px;">Se encontraron ' + lista.length + ' venta(s) que no están en el programa:</p>' +
+              lista.map(function (d, i) {
+                const cred = rsRvEsCredito(d);
+                const resumen = (Array.isArray(d.items) ? d.items : []).map(function (it) { return (it.nombre || "") + " x" + (it.cantidad || 0); }).join(", ");
+                return '<label style="display:flex;gap:8px;align-items:flex-start;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-bottom:6px;' + (cred ? "opacity:.6;" : "") + '">' +
+                  '<input type="checkbox" data-i="' + i + '" ' + (cred ? "disabled" : "checked") + ' style="margin-top:3px;">' +
+                  '<span><strong>' + rsEsc(d.fechaVenta || d.fecha || "") + '</strong> · ' + rsEsc(d.cliente || "Cliente General") + ' · <strong>' + formatUSD(d.montoUsd) + '</strong><br>' +
+                  '<span style="font-size:11px;color:#64748b;">' + rsEsc(d.metodoPago || "") + ' — ' + rsEsc(resumen) + '</span>' +
+                  (cred ? '<br><span style="font-size:10px;color:#b45309;">Venta a crédito: no se recupera aquí porque requiere su cuenta por cobrar.</span>' : "") + '</span></label>';
+              }).join("");
+            btnOk.style.display = "block";
+          } catch (e) {
+            console.error("Recuperar ventas:", e);
+            res.innerHTML = '<p style="color:#b91c1c;">No se pudo consultar el registro de actividad (' + rsEsc((e && e.code) || "error") + '). Puede que las reglas de Firestore no permitan esta lectura.</p>';
+          }
+        };
+
+        btnOk.onclick = function () {
+          const marcadas = Array.prototype.slice.call(res.querySelectorAll("input[type=checkbox]:checked")).map(function (c) { return lista[Number(c.getAttribute("data-i"))]; }).filter(Boolean);
+          if (!marcadas.length) { alert("No hay ventas seleccionadas."); return; }
+          if (!confirm("Se agregarán " + marcadas.length + " venta(s) al historial. No se modifica el inventario. ¿Continuar?")) return;
+          const bandera = window.__RS_APP_STARTED;
+          let guardado;
+          try {
+            window.__RS_APP_STARTED = false;   // evita que el registro de actividad vuelva a anotar estas ventas
+            marcadas.forEach(function (d) { state.sales.unshift(rsRvConstruirVenta(d)); });   // de la más vieja a la más nueva
+            guardado = saveState();
+          } finally { window.__RS_APP_STARTED = bandera; }
+          try { if (typeof rsRefrescarVistas === "function") rsRefrescarVistas(); } catch (e) {}
+          ov.remove();
+          alert(guardado === false ? "⚠️ Las ventas se agregaron en pantalla pero no se pudieron guardar en este equipo." : "Se recuperaron " + marcadas.length + " venta(s). Revisa el inventario de esos productos. Se subirán a la nube en unos segundos.");
+        };
+      };
+
+      // ============================================================
+      // RECUPERACIÓN PEDIDA DESDE EL PANEL DE ADMINISTRACIÓN
+      // El administrador deja una orden en recuperaciones/{uid}. Este equipo (sesión del dueño) la ejecuta
+      // solo: agrega al historial las ventas de contado del registro de actividad que faltan (misma lógica
+      // de "Recuperar ventas"). Solo AGREGA: no borra ni cambia nada, no toca el inventario ni las ventas a crédito.
+      // ============================================================
+      (function () {
+        let procesando = false, unsub = null, uidEscuchado = null;
+
+        function marcaFin(extra) {
+          return Object.assign({ finalizadoEn: firebase.firestore.FieldValue.serverTimestamp() }, extra);
+        }
+
+        async function aplicarOrden(ref, orden) {
+          if (procesando) return;
+          procesando = true;
+          try {
+            // Se "reclama" la orden con una transacción: si otro equipo del mismo dueño ya la tomó, no se repite.
+            let reclamada = false;
+            await rsDb.runTransaction(async function (tx) {
+              const cur = await tx.get(ref);
+              reclamada = false;
+              if (cur.exists && (cur.data() || {}).estado === "pendiente") {
+                tx.update(ref, { estado: "en_proceso" });
+                reclamada = true;
+              }
+            });
+            if (!reclamada) return;
+            try {
+              const uid = window.__RS_UID;
+              const snap = await rsDb.collection("activityLog").where("userId", "==", uid).where("tipo", "==", "venta").get();
+              const docs = [];
+              snap.forEach(function (d) { docs.push(d.data()); });
+              const faltan = rsRvFaltantes(docs, String(orden.desde || ""));
+              const contado = faltan.filter(function (d) { return !rsRvEsCredito(d); });
+              const credito = faltan.length - contado.length;
+              let guardado = true;
+              if (contado.length) {
+                const bandera = window.__RS_APP_STARTED;
+                try {
+                  window.__RS_APP_STARTED = false;   // evita que el registro de actividad vuelva a anotar estas ventas
+                  contado.forEach(function (d) { state.sales.unshift(rsRvConstruirVenta(d)); });   // de la más vieja a la más nueva
+                  guardado = saveState();
+                } finally { window.__RS_APP_STARTED = bandera; }
+                try { if (typeof rsRefrescarVistas === "function") rsRefrescarVistas(); } catch (e0) { /* vista no activa */ }
+                try {
+                  rsRegistrarAuditoria("Recuperó", "Ventas", "", "Recuperación pedida por soporte: " + contado.length + " venta(s) agregadas desde el registro de actividad");
+                  rsPersistirSeguridad();
+                } catch (e1) { /* la auditoría nunca debe frenar la recuperación */ }
+              }
+              if (guardado === false) {
+                await ref.update(marcaFin({ estado: "error", error: "No se pudo guardar en este equipo (almacenamiento lleno)" }));
+                return;
+              }
+              await ref.update(marcaFin({
+                estado: "hecho", recuperadas: contado.length, omitidasCredito: credito,
+                ids: contado.slice(0, 50).map(function (d) { return String(d.ventaId); })
+              }));
+              if (contado.length && typeof rsAvisoRed === "function") rsAvisoRed("Se recuperaron " + contado.length + " venta(s) en tu historial.", "success", 6000);
+            } catch (e) {
+              try { await ref.update(marcaFin({ estado: "error", error: String((e && e.code) || (e && e.message) || e).slice(0, 200) })); } catch (e2) { /* sin conexión */ }
+            }
+          } catch (eT) {
+            console.warn("Recuperación (orden):", (eT && eT.code) ? eT.code : eT);
+          } finally { procesando = false; }
+        }
+
+        function iniciar() {
+          try {
+            if (unsub) return;
+            if (window.__RS_ES_EMPLEADO) return;   // solo la sesión del dueño ejecuta la orden
+            if (typeof RS_LOCAL_DESIGN_MODE !== "undefined" && RS_LOCAL_DESIGN_MODE) return;
+            if (typeof rsDb === "undefined" || !rsDb || typeof rsAuth === "undefined" || !rsAuth || !rsAuth.currentUser) return;
+            const uid = window.__RS_UID;
+            if (!uid || rsAuth.currentUser.uid !== uid) return;
+            uidEscuchado = uid;
+            unsub = rsDb.collection("recuperaciones").doc(uid).onSnapshot(function (snap) {
+              try {
+                if (window.__RS_UID !== uidEscuchado) return;
+                if (!snap.exists || snap.metadata.hasPendingWrites) return;
+                const o = snap.data() || {};
+                if (o.estado === "pendiente") aplicarOrden(snap.ref, o);
+              } catch (e) { console.warn("Recuperación (lectura de la orden):", e); }
+            }, function (e) {
+              // Sin reglas todavía o sin permiso: no pasa nada, simplemente no hay órdenes que ejecutar.
+              console.warn("Recuperación: no se pudo escuchar la orden (" + ((e && e.code) || "error") + ").");
+            });
+          } catch (e) { console.warn("Recuperación (inicio):", e); }
+        }
+
+        // Se espera a que la app haya arrancado y descargado sus datos antes de escuchar.
+        const espera = setInterval(function () {
+          if (window.__RS_APP_STARTED && window.__RS_UID) { clearInterval(espera); setTimeout(iniciar, 8000); }
+        }, 2000);
+      })();
+
       // ---- Comprobante (mismo estilo del ticket de venta) ----
       function rsAnHtmlComprobante(a) {
         const v = a.registro || {};
@@ -27813,7 +28127,7 @@ let rsDb = null;
 // ===== MODO_DESARROLLO =====
 // true  = bypass de inicio de sesión: abre directo el sistema, sin correo ni contraseña (solo para pruebas).
 // false = PRODUCCIÓN: Firebase y login obligatorio (ACTIVO).
-const MODO_DESARROLLO = false; /* SYNC_FIX: PRODUCCIÓN — login y Firebase ACTIVOS (con true cada equipo trabaja solo con sus datos locales y NO se sincroniza) */
+const MODO_DESARROLLO = false; /* PRODUCCIÓN: login y Firebase ACTIVOS */ const _MODO_DESARROLLO_PRODUCCION = false; /* SYNC_FIX: PRODUCCIÓN — login y Firebase ACTIVOS (con true cada equipo trabaja solo con sus datos locales y NO se sincroniza) */
 const RS_LOCAL_DESIGN_MODE = MODO_DESARROLLO;
 
 if (!RS_LOCAL_DESIGN_MODE) {
@@ -27954,31 +28268,48 @@ function rsMostrarErrorNube(err, donde) {
   try { if (window.RSMON) window.RSMON.reportar("nube-" + (donde || ""), "Firebase: " + ((err && err.code) || "sin codigo") + " - " + String((err && err.message) || err).slice(0, 200)); } catch (e0) {}
 }
 
-// FIX_NUBE: indicador sutil cuando hay cambios que llevan un rato sin subir a la nube (no es un error: es un aviso).
+// FIX_NUBE: indicadores de estado de la nube (no son errores): rojo si hay cambios que llevan rato sin subir,
+// verde un momento cuando termina de guardar. Además, sube de inmediato al salir de la app.
 (function () {
-  var desde = 0;
+  var desde = 0, huboPend = false, okHasta = 0;
+  function pastilla(id, texto, estilo) {
+    var el = document.getElementById(id);
+    if (!el && document.body) {
+      el = document.createElement("div");
+      el.id = id; el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);z-index:89;" +
+        "border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:700;pointer-events:none;" +
+        "box-shadow:0 1px 4px rgba(0,0,0,0.12);display:none;" + estilo;
+      el.textContent = texto;
+      document.body.appendChild(el);
+    }
+    return el;
+  }
   function revisar() {
     try {
       var uid = window.__RS_UID, pend = !!(uid && rsHayPendiente(uid));
-      var el = document.getElementById("rs-pend-pill");
-      if (!pend) { desde = 0; if (el) el.style.display = "none"; return; }
-      if (!desde) desde = Date.now();
-      var enLinea = rsEstaOnline();
-      if (!enLinea || Date.now() - desde < 90000 || !document.body) { if (el) el.style.display = "none"; return; }
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "rs-pend-pill";
-        el.setAttribute("role", "status");
-        el.style.cssText = "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);z-index:89;" +
-          "background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:999px;padding:4px 10px;" +
-          "font-size:10.5px;font-weight:700;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.12);";
-        el.textContent = "\u26A0 Cambios sin subir a la nube";
-        document.body.appendChild(el);
-      }
-      el.style.display = "block";
+      var rojo = pastilla("rs-pend-pill", "\u26A0 Cambios sin subir a la nube", "background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;");
+      var verde = pastilla("rs-ok-pill", "\u2714 Guardado en la nube", "background:#dcfce7;color:#166534;border:1px solid #86efac;");
+      if (!rojo || !verde) return;
+      if (pend) { if (!desde) desde = Date.now(); }
+      else { desde = 0; if (huboPend) okHasta = Date.now() + 4000; }
+      huboPend = pend;
+      rojo.style.display = (pend && rsEstaOnline() && Date.now() - desde >= 90000) ? "block" : "none";
+      verde.style.display = (!pend && Date.now() < okHasta) ? "block" : "none";
     } catch (e) {}
   }
-  setInterval(revisar, 20000);
+  setInterval(revisar, 2000);
+  var subiendo = false;
+  function volcar() {
+    try {
+      var uid = window.__RS_UID;
+      if (subiendo || !uid || !rsAuth || !rsAuth.currentUser || !rsHayPendiente(uid) || !rsEstaOnline()) return;
+      subiendo = true; clearTimeout(rsSyncTimer);
+      Promise.resolve(rsSyncToCloud()).then(function () { subiendo = false; }, function () { subiendo = false; });
+    } catch (e) { subiendo = false; }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") volcar(); });
+  window.addEventListener("pagehide", volcar);
 })();
 
 // Reintenta subir los cambios pendientes (solo si hay internet y sesión).
@@ -28832,10 +29163,27 @@ async function rsHandleRegister(event) {
 function rsHandleLogout() {
   if (MODO_DESARROLLO || !rsAuth) { location.reload(); return; } // sin sesión real en modo desarrollo
   if (confirm("¿Deseas cerrar sesión?")) {
-    rsAuth.signOut().then(function () {
-      location.reload(); // recarga limpia: evita mezclar el estado de dos sesiones distintas
+    // FIX_SALIR: primero se sube lo pendiente; si no se puede, se avisa antes de cerrar la sesión.
+    rsSubirAntesDeSalir().then(function (ok) {
+      if (!ok && !confirm("⚠️ Hay cambios que todavía NO se subieron a la nube (ventas o datos recientes).\n\nSi sales ahora, quedarán solo en este teléfono hasta que esta misma cuenta vuelva a entrar aquí con internet.\n\n¿Salir de todas formas?")) return;
+      rsAuth.signOut().then(function () {
+        location.reload(); // recarga limpia: evita mezclar el estado de dos sesiones distintas
+      });
     });
   }
+}
+
+// FIX_SALIR: sube lo pendiente y espera (máx. 15 s). Devuelve true si no quedó nada sin subir.
+async function rsSubirAntesDeSalir() {
+  try {
+    var uid = window.__RS_UID;
+    if (!uid || !rsAuth || !rsAuth.currentUser) return true;
+    if (!rsHayPendiente(uid)) return true;
+    if (!rsEstaOnline()) return false;
+    clearTimeout(rsSyncTimer);
+    await Promise.race([Promise.resolve(rsSyncToCloud()), new Promise(function (r) { setTimeout(r, 15000); })]);
+    return !rsHayPendiente(uid);
+  } catch (e) { return false; }
 }
 
 
@@ -29143,6 +29491,38 @@ rsAuth.onAuthStateChanged(async function (user) {
 
   function tieneId(x) { return !!x && typeof x === "object" && x.id !== undefined && x.id !== null; }
 
+  // CUENTAS_FUSION: las Cuentas son un solo objeto (cuentas, movimientos, reglas...). Antes ganaba por completo
+  // la versión de un equipo y se perdían los movimientos del otro. Ahora se unen: cuentas por id, movimientos
+  // por id (o por su "ref" si los generó el escáner, para no duplicar ventas/gastos/pagos) y "seen" se une.
+  function mezclarCuentas(A, B) {   // A = nube, B = este equipo
+    var r = {};
+    Object.keys(A).forEach(function (x) { r[x] = A[x]; });
+    Object.keys(B).forEach(function (x) { r[x] = B[x]; });   // en lo demás gana este equipo
+    function unir(la, lb, clave) {
+      var out = [], pos = {};
+      (Array.isArray(lb) ? lb : []).concat(Array.isArray(la) ? la : []).forEach(function (x) {
+        if (!x || typeof x !== "object") return;
+        var c = clave(x);
+        if (c === null) { out.push(x); return; }
+        if (pos[c] === undefined) { pos[c] = out.length; out.push(x); }
+        else if (x.rev && !out[pos[c]].rev) out[pos[c]] = Object.assign({}, out[pos[c]], { rev: true });
+      });
+      return out;
+    }
+    var quitados = Object.assign({}, A.quitados || {}, B.quitados || {});
+    r.accounts = unir(A.accounts, B.accounts, function (x) { return x.id == null ? null : "a:" + x.id; });
+    r.movs = unir(A.movs, B.movs, function (x) {
+      if (x.ref && (x.src === "venta" || x.src === "gasto" || x.src === "cxc" || x.src === "cxp" || x.src === "reverso")) return "r:" + x.ref;
+      return x.id == null ? null : "i:" + x.id;
+    }).filter(function (x) { return !(x.id != null && quitados[x.id]); });
+    r.seen = Object.assign({}, A.seen || {}, B.seen || {});
+    r.rules = Object.assign({}, A.rules || {}, B.rules || {});
+    r.quitados = quitados;
+    if (A.base && B.base) r.base = A.base < B.base ? A.base : B.base; else r.base = B.base || A.base;
+    r.aviso = B.aviso;
+    return r;
+  }
+
   // Fusión de dos respaldos cuando dos personas guardaron a la vez: en listas con
   // "id" se conservan los registros de ambos lados (gana la versión local si el
   // mismo id existe en los dos); en cualquier otro dato gana la versión local.
@@ -29156,6 +29536,7 @@ rsAuth.onAuthStateChanged(async function (user) {
       if (b === undefined || a === b) { out[k] = b === undefined ? a : b; return; }
       var A, B;
       try { A = JSON.parse(a); B = JSON.parse(b); } catch (e) { out[k] = b; return; }
+      if (k === "rs_clothes_cuentas_v1" && A && B && typeof A === "object" && typeof B === "object" && !Array.isArray(A) && !Array.isArray(B)) { out[k] = JSON.stringify(mezclarCuentas(A, B)); return; }
       if (Array.isArray(A) && Array.isArray(B) && A.every(tieneId) && B.every(tieneId)) {
         var ids = {};
         B.forEach(function (x) { ids[String(x.id)] = 1; });
@@ -29725,6 +30106,11 @@ rsAuth.onAuthStateChanged(async function (user) {
     try { return rsListarClavesRS(""); } finally { window.__RS_UID = g; }
   }
   function migrarDatosSinSesion(uid) {
+    // FIX_AISLAR: antes, CUALQUIER cuenta que iniciaba sesión en un equipo con datos guardados "sin sesión"
+    // (pruebas, modo desarrollo, versiones viejas) los absorbía y los subía a SU nube. Así se mezclaban datos
+    // entre cuentas distintas del mismo teléfono. Ya no se adopta nada automáticamente. Las claves viejas
+    // siguen en el equipo (no se borran).
+    if (true) return;
     var marca = "rs_migrado_sin_sesion_" + uid;
     try { if (localStorage.getItem(marca) === "1") return; } catch (e) { return; }
     var viejos = {};
@@ -34545,7 +34931,7 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
       if (b.hasAttribute("data-edit")) formCuenta(b.getAttribute("data-edit"));
       else if (b.hasAttribute("data-ver")) { $("rsxc-f-acc").value = b.getAttribute("data-ver"); render(); $("rsxc-list").scrollIntoView({ behavior: "smooth" }); }
       else { var id = b.getAttribute("data-delmov"), m = D.movs.filter(function (x) { return x.id === id; })[0];
-        if (m && confirm("¿Quitar este movimiento manual?")) { D.movs = D.movs.filter(function (x) { return m.src === "transfer" ? x.ref !== m.ref : x.id !== id; }); guardar(); render(); } }
+        if (m && confirm("¿Quitar este movimiento manual?")) { D.quitados = D.quitados || {}; D.movs.forEach(function (x) { if (m.src === "transfer" ? x.ref === m.ref : x.id === id) D.quitados[x.id] = 1; }); D.movs = D.movs.filter(function (x) { return m.src === "transfer" ? x.ref !== m.ref : x.id !== id; }); guardar(); render(); } }
     });
     // Selectores de cuenta en POS y Gastos
     var box = $("cart-payment-single-box");
