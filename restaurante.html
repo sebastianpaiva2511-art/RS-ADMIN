@@ -6,7 +6,7 @@
   <script id="rs-monitor-js">
   (function () {
     "use strict";
-    var VERSION = "2026-12-15-cuentas";          // cambia este texto en cada actualizacion para saber que version dio el error
+    var VERSION = "2026-12-29-sonido";          // cambia este texto en cada actualizacion para saber que version dio el error
     var COLA = "rsmon_cola", MAX_SESION = 25, REPETIDO_MS = 600000;
     var vistos = {}, enviadosSesion = 0, enviando = false;
 
@@ -1880,7 +1880,7 @@
 
     /* ============================================================ */
     /* NUEVO (Fase 1): Análisis ampliado de Utilidad / Pérdida       */
-    /* Paleta obligatoria RS Moda & Estilo: azul / verde / oro       */
+    /* Paleta obligatoria Mi Restaurante: azul / verde / oro       */
     /* ============================================================ */
     .fin-v2-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
@@ -3271,7 +3271,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div style="display: flex; align-items: center; gap: 8px;">
           <div class="brand-badge">RS</div>
           <div style="display: none;">
-            <div id="header-store-name" class="brand-title">RS Moda &amp; Estilo</div>
+            <div id="header-store-name" class="brand-title">Mi Restaurante</div>
             <div class="brand-subtitle">Control Comercial &amp; POS</div>
           </div>
           <!-- La insignia de estado de Caja que aparecía aquí se movió al
@@ -5672,14 +5672,14 @@ document.addEventListener("DOMContentLoaded", function () {
       <div class="drawer-sidebar">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #1e293b; margin-bottom: 14px;">
-            <!-- La franja con el nombre del negocio (RS Moda & Estilo) se
+            <!-- La franja con el nombre del negocio (Mi Restaurante) se
                  oculta visualmente (no se elimina del DOM, para no romper
                  updateHeaderAndBadges() ni el listener de
                  #btn-quick-rename-store, que siguen intactos). En su lugar
                  se muestra el interruptor de estado de Caja. -->
             <div style="display: none; align-items: center; gap: 8px;">
               <div class="brand-badge" style="width: 30px; height: 30px; font-size: 14px;">RS</div>
-              <strong id="sidebar-store-title" style="color: #ffffff; font-size: 14px;">RS Moda &amp; Estilo</strong>
+              <strong id="sidebar-store-title" style="color: #ffffff; font-size: 14px;">Mi Restaurante</strong>
               <button id="btn-quick-rename-store" title="Editar nombre del negocio" class="btn-icon-box" style="background: none; border: none; color: #94a3b8; width: 22px; height: 22px;">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg>
               </button>
@@ -8538,7 +8538,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const GASTOS_CATEGORIAS = ["Gastos Diarios del Negocio", "Gastos Variables", "Delivery", "Gastos Personales"];
 
       const DEFAULT_CONFIG = {
-        name: "RS Moda & Estilo",
+        name: "Mi Restaurante",
         rif: "J-40592819-0",
         address: "C.C. Gran Bazar, Nivel 1, Local 45",
         phone: "0412-5558899",
@@ -8853,6 +8853,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }, () => { oyendo = null; });
   }, 3000);
   // ----- Estado que ve el cliente -----
+  const avisarCliente = (id, e) => firebase.firestore().collection("preciosPublicos").doc(window.__RS_UID).collection("estados").doc(id).set({ e: e, ts: Date.now() })
+    .catch(() => showToast("No se pudo avisar al cliente. Revisa la regla de estados en Firebase.", "error"));
+  window.RS_avisarCliente = avisarCliente;
   function estadosCliente(x) {
     const l = (window.RS._pwLista || []).filter(p => /^Mesa \d+|./.test(p.cliente || "") && !(p.items || []).some(i => i.c === "AVISO") && Date.now() - (p.ts || 0) < 43200000);
     l.forEach(p => {
@@ -8868,21 +8871,43 @@ document.addEventListener("DOMContentLoaded", function () {
     const x = capa("👨‍🍳 Cocina / Barra"), l = comandas();
     if (!l.length) x.c.appendChild(el("div", "", "No hay pedidos pendientes."));
     l.forEach((p, i) => x.c.appendChild(el("button", BTN + "text-align:left;white-space:pre-line;", "Mesa " + p.mesa + " · " + p.hora + "\n" + p.texto + "\n✅ Tocar cuando esté entregado", () => {
-      const a = comandas(); a.splice(i, 1); guardarCom(a); x.f.remove(); cocina();
+      const a = comandas(); a.splice(i, 1); guardarCom(a); if (p.pid) avisarCliente(p.pid, "entregado"); x.f.remove(); cocina();
     })));
+    l.forEach(p => { if (p.pid) x.c.appendChild(el("button", BTN, "🛵 Mesa " + p.mesa + " (" + p.hora + "): avisar que va en camino", () => avisarCliente(p.pid, "camino").then(() => showToast("Cliente avisado", "success")))); });
     estadosCliente(x);
     x.c.appendChild(el("button", BTN, "Cerrar", () => x.f.remove()));
   }
   let vistos = new Set();
+  let actx = null, sonidoPendiente = false;
+  const audio = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
+  function sonar() {
+    try {
+      const a = audio();
+      const tocar = () => {
+        sonidoPendiente = false;
+        [0, 0.3, 0.6, 1.2, 1.5, 1.8].forEach(t => {
+          const o = a.createOscillator(), g = a.createGain(), ini = a.currentTime + t;
+          o.type = "square"; o.frequency.value = 988; g.gain.value = 0.5;
+          o.connect(g); g.connect(a.destination); o.start(ini); o.stop(ini + 0.2);
+        });
+      };
+      if (a.state === "running") return tocar();
+      // Audio bloqueado: se reintenta ya y, si no se puede, al próximo toque
+      sonidoPendiente = true;
+      a.resume().then(() => { if (sonidoPendiente) tocar(); }).catch(() => {});
+    } catch (e) { console.warn("Sonido de pedido:", e); }
+  }
+  // El navegador solo permite sonido después de que alguien toca la pantalla
+  ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => {
+    try {
+      if (audio().state !== "running") actx.resume().then(() => { if (sonidoPendiente) sonar(); }).catch(() => {});
+    } catch (e) {}
+  }, true));
   function avisar() {
-    const nuevos = (window.RS._pwLista || []).filter(p => p.estado === "nuevo" && /^Mesa \d+/.test(p.cliente || "") && !vistos.has(p.id));
+    const nuevos = (window.RS._pwLista || []).filter(p => p.estado === "nuevo" && !vistos.has(p.id));
     if (!nuevos.length) return;
     nuevos.forEach(p => vistos.add(p.id));
-    try {
-      const a = new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.3, 0.6].forEach(t => { const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.18); });
-      setTimeout(() => a.close(), 1500);
-    } catch (e) {}
+    sonar();
     const b = el("button", "position:fixed;top:12px;left:12px;right:12px;z-index:100000;padding:18px;border:0;border-radius:14px;background:#dc2626;color:#fff;font-weight:900;font-size:17px;", "🔔 Pedido nuevo: " + nuevos.map(p => p.cliente).join(", "), () => { b.remove(); window.RS.pwAbrirModal(); });
     document.body.appendChild(b);
   }
@@ -8990,7 +9015,13 @@ document.addEventListener("DOMContentLoaded", function () {
       if (state.cart.length) return showToast("Primero termina o pasa el pedido actual.", "error");
       await window.RS.pwAbrir(p.id);
       window.RS._pwActual = null;
-      if (state.cart.length) { agregar(r[1]); window.RS.pwEstado(p.id, "cobrado"); }
+      if (state.cart.length) {
+        agregar(r[1]);
+        const cs = comandas();
+        if (cs.length) guardarCom(cs.map((c, i) => i === cs.length - 1 ? Object.assign({}, c, { pid: p.id, texto: [c.texto].concat((p.items || []).filter(i => i.c === "NOTA").map(i => i.n)).join("\n") }) : c));
+        avisarCliente(p.id, "recibido");
+        window.RS.pwEstado(p.id, "cobrado");
+      }
     }));
   };
   function iniciar() {
@@ -12703,7 +12734,7 @@ ${rsCdCss(ancho, fs)}
         const anchoPagina = esCarta ? "190mm" : (formato === "80mm" ? "76mm" : "54mm");
         const tamanoBase = esCarta ? "12px" : (formato === "80mm" ? "10px" : "8.5px");
         const tamanoTitulo = esCarta ? "18px" : (formato === "80mm" ? "13px" : "11px");
-        const qrDatos = encodeURIComponent(`Indes - ${state.config.name || "RS Moda & Estilo"}`);
+        const qrDatos = encodeURIComponent(`Indes - ${state.config.name || "Mi Restaurante"}`);
         const qrTamano = esCarta ? 60 : 42;
 
         return `
@@ -12754,7 +12785,7 @@ ${rsCdCss(ancho, fs)}
             <div class="comprobante">
               ${rsHtmlLogoComprobante(formato)}
               <div class="encabezado-negocio${rsLogoEmpresa() ? " con-logo" : ""}">
-                <div class="nombre">${state.config.name || "RS Moda & Estilo"}</div>
+                <div class="nombre">${state.config.name || "Mi Restaurante"}</div>
                 <div class="dato">Tel: ${state.config.phone || "-"}</div>
                 <div class="dato">RIF: ${state.config.rif || "-"}</div>
                 ${state.config.address ? `<div class="dato">${state.config.address}</div>` : ""}
@@ -18196,7 +18227,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; pad
 @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .rs-logo-ticket { -webkit-filter: grayscale(100%) contrast(130%); filter: grayscale(100%) contrast(130%); } }
 </style></head><body><div class="rc">
 ${rsHtmlLogoComprobante(formato)}
-<div class="neg"><div class="n">${E(cfg.name || "RS Moda & Estilo")}</div>
+<div class="neg"><div class="n">${E(cfg.name || "Mi Restaurante")}</div>
 <div class="d">Tel: ${E(cfg.phone || "-")}</div><div class="d">RIF: ${E(cfg.rif || "-")}</div>${cfg.address ? `<div class="d">${E(cfg.address)}</div>` : ""}</div>
 <div class="tit">${titulo}</div>
 <div class="cab">${cab}</div>
@@ -19826,7 +19857,7 @@ ${det}
                 </div>
                 <div class="codigo-texto">${barcode}</div>
                 <div class="precio">USD ${price}</div>
-                <div class="tienda">${state.config.name || 'RS Moda & Estilo'}</div>
+                <div class="tienda">${state.config.name || 'Mi Restaurante'}</div>
                 <div class="tienda" style="font-size: 9px; margin-top: 5px;">${fechaActual}</div>
               </div>
               <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
@@ -20699,6 +20730,7 @@ ${det}
         },
         pwEstado: async function (id, estado) {
           try {
+            if (estado === "en_caja" && window.RS_avisarCliente) window.RS_avisarCliente(id, "recibido");
             await firebase.firestore().collection("preciosPublicos").doc(window.__RS_UID).collection("pedidos").doc(id).update({ estado: estado, estadoTs: Date.now() });
             return true;
           } catch (e) {
@@ -20716,6 +20748,7 @@ ${det}
           const faltan = [], cambios = [];
           (ped.items || []).forEach(function (it) {
             const cod = String(it.c == null ? "" : it.c).trim();
+            if (cod === "NOTA") { showToast(String(it.n || "").slice(0, 130), "success"); return; }
             const nom = String(it.n || cod || "Producto");
             const combo = cod.indexOf("CB.") === 0 ? (state.ofertasVol || []).find(function (o) { return "CB." + o.id === cod; }) : null;
               const prod = state.products.find(function (p) { if (combo) return p.id === combo.productId; const b = String(p.barcode == null ? "" : p.barcode).trim(); return b ? b === cod : ("ID" + String(p.id)) === cod; });
@@ -21024,7 +21057,7 @@ Detalles Financieros:
 Si tiene alguna pregunta o necesita realizar un pago, por favor contáctenos.
 
 Gracias por su preferencia,
-${state.config.name || 'RS Moda & Estilo'}
+${state.config.name || 'Mi Restaurante'}
               `.trim();
             }
           }
@@ -21044,7 +21077,7 @@ ${state.config.name || 'RS Moda & Estilo'}
         // ============================================================
         construirEstadoCuenta: function (cxc, modo) {
           const wa = modo === "whatsapp";
-          const neg = (state.config && state.config.name) || "RS Moda & Estilo";
+          const neg = (state.config && state.config.name) || "Mi Restaurante";
           const negrita = function (t) { return wa ? "*" + t + "*" : t; };
           const titulo = function (t) { return wa ? ["*" + t + "*"] : [t, "----------------------------------------"]; };
           const soloFecha = function (f) { return String(f || "").split(",")[0].trim(); };
@@ -35255,6 +35288,27 @@ html[data-rs-theme="dark"] .rs-profile-dropdown .rs-pd-item:hover { background: 
 </script>
 <script>
 /* Precios para clientes: mantiene al día la lista pública mientras el servicio esté activo (solo el dueño de la cuenta). */
-window.addEventListener("load", function () { setTimeout(function () { try { if (window.RS && window.RS.ppIniciar) window.RS.ppIniciar(); } catch (e) {} }, 4000); });
+// Espera a que el sistema exista (puede tardar: inicio de sesión o teléfono lento) y conecta los pedidos
+var rsEsperaPedidos = setInterval(function () { try { if (window.RS && window.RS.ppIniciar && window.__RS_UID) { window.RS.ppIniciar(); clearInterval(rsEsperaPedidos); } } catch (e) {} }, 2000);
+</script>
+<script id="rs-licencia-restaurante">
+/* Solo entran las cuentas con restaurante:true (lo activa el administrador) */
+(function () {
+  var listo = null;
+  var t = setInterval(function () {
+    var u = window.__RS_UID;
+    if (!u || listo === u || typeof firebase === "undefined" || !firebase.apps.length) return;
+    listo = u;
+    firebase.firestore().collection("users").doc(u).get({ source: "server" }).then(function (d) {
+      if (d.exists && d.data().restaurante === true) return;
+      clearInterval(t);
+      firebase.firestore().terminate().catch(function () {});
+      var c = document.createElement("div");
+      c.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;";
+      c.innerHTML = '<h2>🔒 Restaurante no activado</h2><p>Esta cuenta no tiene contratado el sistema de Restaurante / Tasca.</p><a style="color:#fff;background:#0052ff;padding:14px 18px;border-radius:12px;font-weight:800;text-decoration:none;" href="https://wa.me/584161730792">Solicitar activación</a>';
+      document.body.appendChild(c);
+    }).catch(function () { listo = null; });
+  }, 2000);
+})();
 </script>
 </body></html>
