@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://cdn.jsdelivr.net https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0052ff">
+  <title>Consulta de precios</title>
+  <style>
+    :root { --azul:#0052ff; --azul-osc:#0b2a6f; --txt:#0f172a; --suave:#64748b; --borde:#e2e8f0; --fondo:#f1f5f9; --ok:#047857; --mal:#be123c; }
+    @media (prefers-color-scheme: dark) { :root { --txt:#e5edff; --suave:#9fb0cf; --borde:#243556; --fondo:#0b1220; } body { background:var(--fondo); } .card { background:#111c33 !important; } input { background:#0b1220 !important; color:var(--txt) !important; } .sug button { color:var(--txt) !important; } }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin:0; padding:0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--txt); min-height:100vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    header { background:linear-gradient(135deg,var(--azul-osc),var(--azul)); color:#fff; padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 22px; text-align:center; }
+    header h1 { margin:0; font-size:20px; font-weight:800; word-break:break-word; }
+    header p { margin:6px 0 0; font-size:13px; opacity:.9; }
+    main { max-width:480px; margin:0 auto; padding:14px; }
+    .card { background:#fff; border:1px solid var(--borde); border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 4px 14px rgba(15,23,42,.06); }
+    .btn { width:100%; border:0; border-radius:14px; padding:15px; font-size:16px; font-weight:800; background:var(--azul); color:#fff; }
+    .btn.sec { background:#eff6ff; color:var(--azul); border:1px solid #bfdbfe; }
+    .btn:disabled { opacity:.6; }
+    #visor { position:relative; display:none; margin-bottom:10px; border-radius:12px; overflow:hidden; background:#000; }
+    #lector { width:100%; }
+    #lector video { width:100% !important; height:min(50vh,360px) !important; object-fit:cover; display:block; }
+    .guia { position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+    .guia i { display:block; position:relative; width:86%; height:42%; border:2px solid rgba(255,255,255,.95); border-radius:12px; box-shadow:0 0 0 999px rgba(0,0,0,.45); }
+    .guia i:after { content:""; position:absolute; left:6%; right:6%; top:50%; height:2px; background:#ef4444; animation:lin 1.6s ease-in-out infinite alternate; }
+    @keyframes lin { from { top:12%; } to { top:88%; } }
+    .guia span { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:#fff; font-size:12px; text-shadow:0 1px 3px #000; }
+    #btn-cambiar { position:absolute; top:8px; left:8px; display:none; width:42px; height:42px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:20px; }
+    #btn-luz { position:absolute; top:8px; right:8px; display:none; width:42px; height:42px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; font-size:20px; }
+    .fila { display:flex; gap:8px; margin-top:10px; }
+    input { flex:1; min-width:0; padding:13px; font-size:16px; border:1px solid #cbd5e1; border-radius:12px; }
+    .msg { font-size:14px; text-align:center; color:var(--suave); padding:6px 4px; }
+    .msg.err { color:var(--mal); font-weight:700; }
+    .sug { display:none; margin-top:8px; border:1px solid var(--borde); border-radius:12px; overflow:hidden; }
+    .sug button { display:flex; width:100%; justify-content:space-between; gap:10px; text-align:left; padding:11px 12px; border:0; border-bottom:1px solid var(--borde); background:transparent; font-size:14px; color:var(--txt); }
+    .sug button:last-child { border-bottom:0; }
+    .sug span { min-width:0; word-break:break-word; }
+    .sug small { display:block; color:var(--suave); font-size:11px; }
+    .sug b { white-space:nowrap; color:var(--azul); }
+    .res { text-align:center; }
+    .res .nom { font-size:18px; font-weight:800; margin:0 0 4px; word-break:break-word; }
+    .res .det { font-size:13px; color:var(--suave); margin-bottom:10px; word-break:break-word; }
+    .res .usd { font-size:44px; font-weight:900; color:var(--azul); line-height:1.1; }
+    .res .bs { font-size:22px; font-weight:800; color:var(--ok); margin-top:4px; }
+    .res .nota { font-size:11px; color:var(--suave); margin-top:10px; }
+    .q { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; }
+    .q button { width:44px; height:44px; border-radius:12px; border:1px solid #bfdbfe; background:#eff6ff; color:var(--azul); font-size:22px; font-weight:800; }
+    .q b { min-width:30px; font-size:20px; text-align:center; }
+    .q.peq { margin:0; gap:6px; } .q.peq button { width:34px; height:34px; font-size:18px; } .q.peq b { min-width:22px; font-size:15px; }
+    .lin { display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--borde); font-size:14px; }
+    .lin .t { flex:1; min-width:0; word-break:break-word; } .lin .t small { display:block; color:var(--suave); font-size:12px; }
+    .tot { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:12px 0 10px; font-size:18px; font-weight:900; }
+    .tot small { display:block; font-size:14px; color:var(--ok); text-align:right; }
+    .hist { font-size:13px; }
+    .hist div { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--borde); }
+    .hist div:last-child { border-bottom:0; }
+    .ok-box { text-align:center; border-color:#6ee7b7; }
+    .ok-box h2 { margin:0 0 6px; font-size:18px; color:var(--ok); } .ok-box .cod { font-size:30px; font-weight:900; letter-spacing:2px; color:var(--azul); }
+    #barra { position:fixed; left:0; right:0; bottom:0; z-index:20; display:none; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background:var(--azul-osc); color:#fff; font-size:14px; font-weight:700; }
+    #barra button { border:0; border-radius:12px; padding:11px 16px; font-weight:800; font-size:15px; background:#fff; color:var(--azul); }
+    .pie { text-align:center; font-size:11px; line-height:1.45; color:var(--suave); padding:6px 14px calc(96px + env(safe-area-inset-bottom, 0px)); overflow-wrap:anywhere; }
+  html.resto { --azul:#f59e0b; --azul-osc:#111014; --fondo:#111014; --txt:#f8f4ec; --suave:#b8ad9c; --borde:#35313a; }
+html.resto body { background:#111014; color:#f8f4ec; }
+html.resto header { background:linear-gradient(160deg,#4a1d12,#111014); padding-top:28px; padding-bottom:28px; }
+html.resto .card { background:#1c1a20; color:#f8f4ec; border-radius:20px; }
+html.resto input { background:#1c1a20; color:#f8f4ec; border:1px solid #35313a; }
+.acciones { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.acciones button { padding:14px 8px; border-radius:30px; border:1.5px solid #f59e0b; background:#2a1d0c; color:#fff; font-weight:800; }
+.aviso { text-align:center; color:#4ade80; font-weight:700; margin-bottom:8px; }
+.buscar { width:100%; box-sizing:border-box; padding:14px 18px; border-radius:30px; font-size:15px; }
+.chips { display:flex; gap:8px; overflow-x:auto; padding:12px 0; }
+.chips button { white-space:nowrap; padding:9px 16px; border-radius:30px; border:1px solid #35313a; background:#1c1a20; color:#f8f4ec; font-weight:700; }
+.chips button.on { background:#f59e0b; color:#111; }
+.rejilla { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+.plato { display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:18px; background:#1c1a20; border:1px solid #35313a; }
+.plato i { font-style:normal; font-size:44px; text-align:center; padding:14px 0; border-radius:14px; background:radial-gradient(circle,#4a2f14,#24202a); }
+.plato b { font-size:14px; flex:1; }
+.plato span { color:#fbbf24; font-weight:900; font-size:18px; }
+.plato button { border:0; border-radius:30px; padding:11px; background:#f59e0b; color:#111; font-weight:900; }
+html.resto, html.resto body { --fondo:#0b1220; background:#0b1220; font-family:system-ui,-apple-system,Roboto,sans-serif; }
+html.resto header { background:radial-gradient(circle at 50% 0,#1d4ed8 0,#0b1220 75%); padding:30px 16px 22px; }
+html.resto header h1 { font-size:28px; letter-spacing:-.5px; }
+.acciones button { border:1px solid rgba(251,146,60,.7); background:rgba(251,146,60,.14); border-radius:18px; box-shadow:0 8px 24px rgba(251,146,60,.18); }
+html.resto .buscar { background:#141d30; border-color:#24314d; border-radius:16px; }
+.chips { position:sticky; top:0; z-index:5; background:#0b1220; }
+.chips button { background:transparent; border:0; border-radius:12px; color:#8fa0bf; }
+.chips button.on { background:#2563eb; color:#fff; box-shadow:0 6px 18px rgba(37,99,235,.5); }
+.rejilla { grid-template-columns:1fr; }
+.plato { display:grid; grid-template-columns:1fr 104px; grid-template-rows:auto auto auto; gap:6px 12px; background:linear-gradient(145deg,#162138,#111a2c); border-color:#24314d; border-radius:22px; box-shadow:0 10px 26px rgba(0,0,0,.35); }
+.plato i { grid-column:2; grid-row:1 / 4; align-self:center; height:104px; box-sizing:border-box; font-size:52px; border-radius:18px; background:radial-gradient(circle,#3b4f7d,#1a2440); }
+.plato b { grid-column:1; font-size:17px; }
+.plato span { grid-column:1; font-size:20px; color:#fff; }
+.plato button { grid-column:1; justify-self:start; padding:10px 20px; background:linear-gradient(90deg,#2563eb,#38bdf8); color:#fff; }
+.plato i img { width:100%; height:100%; object-fit:cover; border-radius:18px; }
+.plato i { padding:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.plato span small { display:block; font-size:13px; color:#93c5fd; }
+html.resto #barra { background:#141d30; border-top:1px solid #24314d; }
+</style>
+</head>
+<body>
+  <header>
+    <div style="font-size:30px">🏷️</div>
+    <h1 id="negocio">Consulta de precios</h1>
+    <p>Escanea el código del producto o búscalo por nombre y mira su precio</p>
+  </header>
+  <main>
+    <div class="card" id="panel-escaner">
+      <div id="visor">
+        <div id="lector"></div>
+        <div class="guia"><i></i><span>Centra el código dentro del recuadro</span></div>
+        <button type="button" id="btn-luz" aria-label="Linterna">🔦</button>
+        <button type="button" id="btn-cambiar" aria-label="Cambiar cámara">🔄</button>
+      </div>
+      <button type="button" class="btn" id="btn-camara">📷 Escanear producto</button>
+      <div class="fila">
+        <input type="text" id="codigo" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe el nombre o el código">
+        <button type="button" class="btn sec" id="btn-buscar" style="width:auto;padding:0 18px;">Buscar</button>
+      </div>
+      <div class="sug" id="sug"></div>
+      <div class="msg" id="estado">Cargando…</div>
+    </div>
+    <div class="card res" id="resultado" style="display:none;"></div>
+    <div class="card" id="carrito" style="display:none;"></div>
+    <div class="card" id="form-pedido" style="display:none;">
+      <b style="font-size:15px;">Enviar mi lista a caja</b>
+      <div class="fila"><input type="text" id="cliente" maxlength="40" autocomplete="off" placeholder="Tu nombre o número de turno"></div>
+      <button type="button" class="btn" id="btn-enviar" style="margin-top:10px;">Enviar pedido</button>
+      <div class="msg" id="msg-pedido"></div>
+    </div>
+    <div class="card ok-box" id="exito" style="display:none;"></div>
+    <div class="card hist" id="historial" style="display:none;"><b style="font-size:13px;">Últimos que consultaste</b><div id="hist-lista" style="display:block;"></div></div>
+  </main>
+  <p class="pie">Precios de contado, solo como referencia. Pueden cambiar sin previo aviso. Tu lista no es una factura: el cobro final se hace en caja.</p>
+  <div id="barra"><span id="barra-txt"></span><button type="button" id="btn-ver">Ver lista</button></div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var firebaseConfig = {
+      apiKey: "AIzaSyAe4LpQ0WzRxBFbhtQXtvzS9dksMwFWeBw",
+      authDomain: "rs-admin-ea110.firebaseapp.com",
+      projectId: "rs-admin-ea110",
+      storageBucket: "rs-admin-ea110.firebasestorage.app",
+      messagingSenderId: "36666000485",
+      appId: "1:36666000485:web:967803d32e5a17cf93f28c"
+    };
+    var $ = function (id) { return document.getElementById(id); };
+    var negocioId = (new URLSearchParams(location.search).get("n") || "").trim();
+    var db = null, base = null, cab = null, scanner = null, ultCod = "", ultT = 0, buscando = false, historial = [];
+    var cat = null, catMap = null, cargandoCat = null, busq = 0, tmr = null;
+    var carrito = [], cantSel = 1, enviando = false, ultEnvio = 0, pedidoId = null, intento = false, track = null, luz = false;
+    var LS = "rsCarrito_" + negocioId;
+
+    function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+    function estado(t, err) { var e = $("estado"); e.textContent = t; e.className = "msg" + (err ? " err" : ""); }
+    function r2(n) { return Math.round(n * 100) / 100; }
+    function bs(n) { return "Bs. " + Number(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function usd(n) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function tasa() { return Number(cab && cab.tasa) || 0; }
+    function norm(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function vibrar() { try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {} }
+
+    function bloquear(msg) {
+      $("btn-camara").disabled = true; $("btn-buscar").disabled = true; $("codigo").disabled = true;
+      estado(msg, true);
+    }
+
+    /* ---------- Normalización de códigos (espacios, UPC-A/EAN-13, ceros iniciales) ---------- */
+    function variantes(crudo) {
+      var b = String(crudo || "").replace(/[\u0000-\u001f\u007f]+/g, "").trim().replace(/\s+/g, " ");
+      var s = b.replace(/\s/g, ""), l = [];
+      function add(x) { if (x && x.length <= 60 && l.indexOf(x) < 0) l.push(x); }
+      add(s); add(b);
+      if (/^\d+$/.test(s)) {
+        if (s.length === 12) add("0" + s);
+        if (s.length === 13 && s.charAt(0) === "0") add(s.slice(1));
+        add(s.replace(/^0+/, ""));
+        if (s.length >= 8 && s.length < 13) add(("0000000000000" + s).slice(-13));
+      } else { add(s.toUpperCase()); }
+      return l;
+    }
+    function deQR(t) {
+      t = String(t || "").trim();
+      if (/^https?:\/\//i.test(t)) {
+        try { var u = new URL(t); return u.searchParams.get("c") || u.searchParams.get("codigo") || u.pathname.split("/").filter(Boolean).pop() || t; } catch (e) {}
+      }
+      return t;
+    }
+
+    async function iniciar() {
+      if (typeof firebase === "undefined") { bloquear("No se pudo cargar. Revisa tu conexión a internet."); return; }
+      if (!/^[A-Za-z0-9]{20,40}$/.test(negocioId)) { bloquear("Este enlace no es válido. Escanea de nuevo el código QR de la tienda."); return; }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        base = db.collection("preciosPublicos").doc(negocioId);
+        var snap = await base.get();
+        if (!snap.exists || snap.data().activo !== true) { bloquear("Este servicio no está disponible por ahora. Pregunta el precio en caja."); return; }
+        cab = snap.data();
+        if (cab.negocio) { $("negocio").textContent = String(cab.negocio).slice(0, 80); document.title = "Precios · " + String(cab.negocio).slice(0, 60); }
+        cargarCarrito(); pintarCarrito();
+        menuMesa();
+        try { var u = JSON.parse(localStorage.getItem("rsPed_" + negocioId)); if (u && Date.now() - u.t < 10800000) seguir(u.id); } catch (e) {}
+        estado("Listo. Escanea un producto o escribe su nombre o código.", false);
+      } catch (e) {
+        bloquear("No se pudo conectar. Revisa tu internet e inténtalo otra vez.");
+      }
+    }
+
+    function menuMesa() {
+      var n = parseInt(new URLSearchParams(location.search).get("mesa"), 10) || 0;
+      var mk = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+      document.documentElement.className = "resto";
+      var h = document.querySelector("header");
+      h.firstElementChild.textContent = "🍽️";
+      h.querySelector("p").textContent = n ? "Mesa " + n + " · Pide desde tu teléfono" : "Nuestro menú";
+      $("panel-escaner").style.display = "none";
+      var t = document.querySelector("#form-pedido b"); if (t) t.textContent = "Enviar mi pedido";
+      var main = $("panel-escaner").parentNode, box = mk("div"), aviso = mk("div", "aviso");
+      main.insertBefore(box, $("panel-escaner"));
+      async function llamar(texto, b) {
+        b.disabled = true;
+        var id = "A" + Date.now().toString(36).toUpperCase();
+        try {
+          await conTiempo(base.collection("pedidos").doc(id).set({ numero: id.slice(-4), cliente: "Mesa " + n, items: [{ c: "AVISO", n: texto, p: 0, q: 1 }], cantidad: 1, total: 0, tasa: tasa(), totalBs: 0, estado: "nuevo", origen: "consulta-publica", ts: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp() }), 20000);
+          aviso.textContent = "✅ Listo, ya avisamos al mesero.";
+        } catch (e) { aviso.textContent = "No se pudo avisar. Llama al mesero en persona."; }
+        setTimeout(function () { b.disabled = false; }, 30000);
+      }
+      if (n) {
+        var ac = mk("div", "acciones");
+        [["🔔 Llamar al mesero", "🔔 LLAMA AL MESERO"], ["🧾 Pedir la cuenta", "🧾 PIDE LA CUENTA"]].forEach(function (a) {
+          var b = mk("button", "", a[0]); b.type = "button"; b.onclick = function () { llamar(a[1], b); }; ac.appendChild(b);
+        });
+        box.appendChild(ac); box.appendChild(aviso);
+      }
+      var bus = mk("input", "buscar"), chips = mk("div", "chips"), lista = mk("div", "rejilla", "Cargando el menú…");
+      bus.placeholder = "🔎 Buscar cerveza, plato, combo…";
+      box.appendChild(bus); box.appendChild(chips); box.appendChild(lista);
+      var icono = function (s) {
+        s = norm(s);
+        var r = [[/cerveza|polar|zulia|regional/, "🍺"], [/ron|whisk|vodka|licor|trago|coctel|vino/, "🍹"], [/refresco|jugo|agua|bebida|malta/, "🥤"], [/pizza/, "🍕"], [/hamburg/, "🍔"], [/pollo|alita/, "🍗"], [/carne|parrilla/, "🥩"], [/combo|caja|tobo/, "🎉"]].find(function (x) { return x[0].test(s); });
+        return r ? r[1] : "🍽️";
+      };
+      cargarCatalogo().then(function () {
+        var todos = cat.slice().sort(function (a, b) { return a.n.localeCompare(b.n); }), sel = "";
+        function pintar() {
+          lista.textContent = "";
+          var q = norm(bus.value);
+          todos.filter(function (p) { return (!sel || p.g === sel) && (!q || p.k.indexOf(q) >= 0); }).slice(0, 200).forEach(function (p) {
+            var f = mk("div", "plato"), bt = mk("button", "", "+ Pedir");
+            var foto = mk("i", "", icono(p.n + " " + (p.g || ""))), img = new Image();
+            img.onload = function () { foto.textContent = ""; foto.appendChild(img); };
+            var porNombre = "fotos/" + norm(p.n).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".jpg";
+            base.collection("items").doc(encodeURIComponent(p.c)).get().then(function (s) { var u = s.exists && s.data().f; img.src = u && u.indexOf("data:image/") === 0 ? u : porNombre; }, function () { img.src = porNombre; });
+            var pr = mk("span", "", "$" + Number(p.p).toFixed(2));
+            if (tasa() > 0) pr.appendChild(mk("small", "", "Bs " + (p.p * tasa()).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+            f.appendChild(foto); f.appendChild(mk("b", "", p.n)); f.appendChild(pr);
+            bt.type = "button";
+            bt.onclick = function () { agregar(p, 1); bt.textContent = "✔ Agregado"; setTimeout(function () { bt.textContent = "+ Pedir"; }, 900); };
+            f.appendChild(bt); lista.appendChild(f);
+          });
+          if (!lista.firstChild) lista.textContent = "No encontramos eso en el menú.";
+        }
+        var gs = Array.from(new Set(todos.map(function (p) { return p.g; }).filter(Boolean))).sort();
+        if (gs.length > 1) [""].concat(gs).forEach(function (g) {
+          var c = mk("button", g ? "" : "on", g || "Todo"); c.type = "button";
+          c.onclick = function () { sel = g; chips.querySelectorAll("button").forEach(function (x) { x.className = ""; }); c.className = "on"; pintar(); };
+          chips.appendChild(c);
+        });
+        bus.oninput = pintar; pintar();
+      }).catch(function () { lista.textContent = "No se pudo cargar el menú. Revisa tu internet."; });
+    }
+
+    /* ---------- Catálogo para buscar por nombre (índice compacto o colección items) ---------- */
+    function armar(l) {
+      cat = []; catMap = {};
+      l.forEach(function (a) {
+        if (typeof a[3] !== "number") return;
+        var x = { c: String(a[0]), n: String(a[1] || ""), d: String(a[2] || ""), p: a[3], g: String(a[4] || "") };
+        x.k = norm(x.n + " " + x.c + " " + x.d);
+        cat.push(x); catMap[x.c] = x;
+      });
+    }
+    function cargarCatalogo() {
+      if (cat) return Promise.resolve();
+      if (cargandoCat) return cargandoCat;
+      var ver = String((cab && (cab.v || (cab.actualizado && cab.actualizado.seconds) || cab.actualizado)) || "");
+      var key = "rsCat_" + negocioId;
+      try {
+        var c = JSON.parse(localStorage.getItem(key) || "null");
+        if (c && c.ver === ver && Date.now() - c.t < 1800000) { armar(c.l); return Promise.resolve(); }
+      } catch (e) {}
+      cargandoCat = (async function () {
+        var l = [];
+        try { var ix = await base.collection("catalogo").doc("indice").get(); if (ix.exists && Array.isArray(ix.data().lista)) l = ix.data().lista; } catch (e) {}
+        if (!l.length) {
+          var s = await base.collection("items").get();
+          s.forEach(function (d) { var x = d.data(), c; try { c = decodeURIComponent(d.id); } catch (e) { c = d.id; } l.push([c, x.n || "", x.d || "", x.p]); });
+        }
+        armar(l);
+        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), ver: ver, l: l })); } catch (e) {}
+      })();
+      cargandoCat.catch(function () { cargandoCat = null; });
+      return cargandoCat;
+    }
+
+    async function buscarTexto(q, forzar) {
+      var s = $("sug"), t = norm(q);
+      if (t.length < 2) { s.innerHTML = ""; s.style.display = "none"; return; }
+      var mi = ++busq;
+      if (!cat) estado("Cargando productos…", false);
+      try { await cargarCatalogo(); } catch (e) { estado("La búsqueda por nombre no está disponible ahora. Usa el código o pregunta en caja.", true); return; }
+      if (mi !== busq) return;
+      var tk = t.split(" ");
+      var r = cat.filter(function (x) { return tk.every(function (w) { return x.k.indexOf(w) > -1; }); });
+      r.sort(function (a, b) { return (b.k.indexOf(t) === 0) - (a.k.indexOf(t) === 0) || a.n.localeCompare(b.n); });
+      s.innerHTML = "";
+      if (!r.length) { s.style.display = "none"; if (forzar) estado("No encontramos “" + q.trim().slice(0, 40) + "”. Prueba con otra palabra o pregunta en caja.", true); return; }
+      r.slice(0, 8).forEach(function (p) {
+        var b = el("button"); b.type = "button";
+        var a = el("span", null, p.n || "Producto"); a.appendChild(el("small", null, (p.d ? p.d + " · " : "") + p.c));
+        b.appendChild(a); b.appendChild(el("b", null, usd(p.p)));
+        b.onclick = function () { s.style.display = "none"; $("codigo").value = ""; seleccionar(p); estado("Elegido. Agrégalo a tu lista o busca otro producto.", false); };
+        s.appendChild(b);
+      });
+      s.style.display = "block";
+      estado(r.length > 8 ? "Mostrando 8 de " + r.length + ". Escribe más para afinar." : "Toca el producto correcto.", false);
+    }
+
+    async function buscarExacto(vs) {
+      var i;
+      if (catMap) for (i = 0; i < vs.length; i++) if (catMap[vs[i]]) return catMap[vs[i]];
+      for (i = 0; i < vs.length; i++) {
+        var s = await base.collection("items").doc(encodeURIComponent(vs[i])).get();
+        if (s.exists && typeof s.data().p === "number") return Object.assign({ c: vs[i] }, s.data());
+      }
+      return null;
+    }
+
+    async function consultar(crudo, manual) {
+      var vs = variantes(crudo), seguir = false;
+      if (!vs.length || buscando || !base) return;
+      buscando = true; estado("Buscando…", false);
+      try {
+        var p = await buscarExacto(vs);
+        if (p) { $("sug").style.display = "none"; seleccionar(p); estado("Encontrado. Agrégalo a tu lista o escanea otro producto.", false); vibrar(); }
+        else if (manual) { seguir = true; }
+        else { $("resultado").style.display = "none"; estado("No encontramos el código " + vs[0] + ". Intenta de nuevo, búscalo por nombre o pregunta en caja.", true); }
+      } catch (e) {
+        estado("No se pudo consultar. Revisa tu internet e inténtalo otra vez.", true);
+      } finally { buscando = false; }
+      if (seguir) buscarTexto(crudo, true);
+    }
+
+    /* ---------- Resultado y carrito ---------- */
+    function seleccionar(p) {
+      cantSel = 1;
+      var r = $("resultado"); r.innerHTML = "";
+      r.appendChild(el("p", "nom", p.n || "Producto"));
+      r.appendChild(el("div", "det", (p.d ? p.d + " · " : "") + "Código " + p.c));
+      r.appendChild(el("div", "usd", usd(p.p)));
+      if (tasa() > 0) r.appendChild(el("div", "bs", bs(p.p * tasa())));
+      r.appendChild(el("div", "nota", "Precio de contado"));
+      var q = el("div", "q"), m = el("button", null, "−"), c = el("b", null, "1"), a = el("button", null, "+");
+      m.type = a.type = "button"; m.setAttribute("aria-label", "Menos"); a.setAttribute("aria-label", "Más");
+      m.onclick = function () { cantSel = Math.max(1, cantSel - 1); c.textContent = cantSel; };
+      a.onclick = function () { cantSel = Math.min(99, cantSel + 1); c.textContent = cantSel; };
+      q.appendChild(m); q.appendChild(c); q.appendChild(a); r.appendChild(q);
+      var g = el("button", "btn", "🛒 Agregar a mi lista"); g.type = "button";
+      g.onclick = function () { agregar(p, cantSel); r.style.display = "none"; };
+      r.appendChild(g);
+      r.style.display = "block";
+      try { r.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+      historial = historial.filter(function (h) { return h.c !== p.c; });
+      historial.unshift({ c: p.c, n: p.n || "Producto", p: p.p });
+      historial = historial.slice(0, 6);
+      var l = $("hist-lista"); l.innerHTML = "";
+      historial.forEach(function (h) {
+        var f = document.createElement("div");
+        var a2 = document.createElement("span"); a2.textContent = h.n;
+        var c2 = document.createElement("b"); c2.textContent = usd(h.p);
+        f.appendChild(a2); f.appendChild(c2); l.appendChild(f);
+      });
+      $("historial").style.display = historial.length > 1 ? "block" : "none";
+    }
+
+    function guardarCarrito() { try { localStorage.setItem(LS, JSON.stringify(carrito)); } catch (e) {} }
+    function cargarCarrito() {
+      try {
+        var c = JSON.parse(localStorage.getItem(LS) || "[]");
+        carrito = (Array.isArray(c) ? c : []).filter(function (x) { return x && x.c && typeof x.p === "number" && x.q > 0; }).slice(0, 60);
+      } catch (e) { carrito = []; }
+    }
+    function totales() { var t = 0, n = 0; carrito.forEach(function (l) { t += l.p * l.q; n += l.q; }); return { t: r2(t), n: n }; }
+    function agregar(p, q) {
+      var l = carrito.find(function (x) { return x.c === p.c; });
+      if (l) l.q = Math.min(99, l.q + q);
+      else if (carrito.length >= 60) { estado("Tu lista está llena. Envíala a caja primero.", true); return; }
+      else carrito.push({ c: p.c, n: p.n || "Producto", p: p.p, q: q });
+      guardarCarrito(); pintarCarrito(); $("exito").style.display = "none";
+      estado("Agregado a tu lista ✔. Puedes escanear otro producto.", false);
+    }
+    function cambiar(l, d) {
+      l.q += d;
+      if (l.q > 99) l.q = 99;
+      if (l.q <= 0) carrito = carrito.filter(function (x) { return x !== l; });
+      guardarCarrito(); pintarCarrito();
+    }
+    function pintarCarrito() {
+      var c = $("carrito"), b = $("barra"), T = totales();
+      if (!carrito.length) { c.style.display = "none"; b.style.display = "none"; $("form-pedido").style.display = "none"; return; }
+      c.innerHTML = "";
+      var h = el("b", null, "🛒 Mi lista"); h.style.fontSize = "15px"; c.appendChild(h);
+      carrito.forEach(function (l) {
+        var f = el("div", "lin"), t = el("div", "t", l.n);
+        t.appendChild(el("small", null, usd(l.p) + " c/u · " + usd(r2(l.p * l.q))));
+        var q = el("div", "q peq"), m = el("button", null, "−"), n = el("b", null, String(l.q)), a = el("button", null, "+");
+        m.type = a.type = "button";
+        m.onclick = function () { cambiar(l, -1); }; a.onclick = function () { cambiar(l, 1); };
+        q.appendChild(m); q.appendChild(n); q.appendChild(a);
+        f.appendChild(t); f.appendChild(q); c.appendChild(f);
+      });
+      var tt = el("div", "tot"), ta = el("span", null, "Total"), tb = el("span", null, usd(T.t));
+      if (tasa() > 0) tb.appendChild(el("small", null, bs(T.t * tasa())));
+      tt.appendChild(ta); tt.appendChild(tb); c.appendChild(tt);
+      var e = el("button", "btn", "Enviar pedido a caja"); e.type = "button";
+      e.onclick = function () { $("form-pedido").style.display = "block"; $("msg-pedido").textContent = ""; $("cliente").focus(); try { $("form-pedido").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (x) {} };
+      c.appendChild(e);
+      c.style.display = "block";
+      $("barra-txt").textContent = T.n + (T.n === 1 ? " producto · " : " productos · ") + usd(T.t);
+      b.style.display = "flex";
+    }
+
+    /* ---------- Envío del pedido (Firestore: preciosPublicos/{negocio}/pedidos/{id}) ---------- */
+    function msgPedido(t, err) { var m = $("msg-pedido"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+    function conTiempo(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej({ code: "timeout" }); }, ms); })]); }
+    function exito(num, nombre) {
+      carrito = []; guardarCarrito(); pintarCarrito();
+      pedidoId = null; intento = false; ultEnvio = Date.now(); $("cliente").value = MESA ? "Mesa " + MESA : "";
+      var x = $("exito"); x.innerHTML = "";
+      x.appendChild(el("h2", null, "✅ Pedido enviado"));
+      x.appendChild(el("div", null, "Tu código"));
+      x.appendChild(el("div", "cod", num));
+      x.appendChild(el("div", "msg", MESA ? "Mesa " + MESA + ": en un momento te atendemos." : nombre + ", acércate a caja para pagar. Dales tu nombre o este código."));
+      x.style.display = "block";
+      seguir(pedidoUlt);
+      try { x.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      estado("Puedes seguir consultando precios.", false);
+    }
+    var MESA = parseInt(new URLSearchParams(location.search).get("mesa"), 10) || 0;
+    if (MESA) { $("cliente").value = "Mesa " + MESA; $("cliente").readOnly = true; }
+    var pedidoUlt = null, dejar = null;
+    function seguir(id) {
+      if (!id) return;
+      try { localStorage.setItem("rsPed_" + negocioId, JSON.stringify({ id: id, t: Date.now() })); } catch (e) {}
+      var c = document.getElementById("estado-pedido");
+      if (!c) { c = document.createElement("div"); c.id = "estado-pedido"; c.style.cssText = "position:sticky;bottom:0;padding:12px;background:#0052ff;color:#fff;font-weight:800;text-align:center;z-index:50;"; document.body.appendChild(c); }
+      c.textContent = "⏳ Pedido enviado, esperando confirmación";
+      if (dejar) dejar();
+      dejar = base.collection("estados").doc(id).onSnapshot(function (s) {
+        var t = s.exists && { recibido: "✅ Pedido recibido", camino: "🛵 Tu pedido va en camino", entregado: "🍽️ Pedido entregado" }[s.data().e];
+        if (t) c.textContent = t;
+      }, function () {});
+    }
+    async function enviar() {
+      if (enviando || !carrito.length || !base) return;
+      var nombre = $("cliente").value.replace(/\s+/g, " ").trim().slice(0, 40);
+      if (nombre.length < 2) { msgPedido("Escribe tu nombre o número de turno.", true); return; }
+      if (Date.now() - ultEnvio < 10000) { msgPedido("Espera unos segundos antes de enviar otro pedido.", true); return; }
+      if (navigator.onLine === false) { msgPedido("Sin internet. Conéctate para enviar tu pedido.", true); return; }
+      var T = totales();
+      if (!pedidoId) pedidoId = "P" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+      var d = {
+        numero: pedidoId.slice(-4), cliente: nombre,
+        items: carrito.map(function (l) { return { c: l.c, n: l.n, p: l.p, q: l.q }; }),
+        cantidad: T.n, total: T.t, tasa: tasa(), totalBs: r2(T.t * tasa()),
+        estado: "nuevo", origen: "consulta-publica", ts: Date.now(),
+        creado: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      enviando = true; $("btn-enviar").disabled = true; msgPedido("Enviando…", false);
+      try {
+        await conTiempo(base.collection("pedidos").doc(pedidoId).set(d), 20000);
+        pedidoUlt = d.numero && pedidoId; exito(d.numero, nombre);
+      } catch (e) {
+        var cd = e && e.code;
+        pedidoUlt = pedidoId;
+        if (cd === "permission-denied" && intento) exito(d.numero, nombre);
+        else { if (cd === "timeout") intento = true; msgPedido(cd === "permission-denied" ? "No se pudo enviar el pedido. Avisa en caja." : "No se pudo confirmar el envío. Revisa tu internet e inténtalo de nuevo.", true); }
+      } finally { enviando = false; $("btn-enviar").disabled = false; }
+    }
+
+    /* ---------- Escáner de cámara ---------- */
+    function cargarLibreria() {
+      if (window.Html5Qrcode) return Promise.resolve();
+      var urls = ["https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js", "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"];
+      return new Promise(function (ok, fail) {
+        (function probar(i) {
+          if (i >= urls.length) { fail(new Error("sin librería")); return; }
+          var s = document.createElement("script");
+          s.src = urls[i]; s.onload = function () { ok(); }; s.onerror = function () { probar(i + 1); };
+          document.head.appendChild(s);
+        })(0);
+      });
+    }
+    async function detener() {
+      try { if (scanner) { await scanner.stop(); scanner.clear(); } } catch (e) {}
+      scanner = null; track = null; luz = false;
+      $("visor").style.display = "none"; $("btn-luz").style.display = "none"; $("btn-cambiar").style.display = "none";
+      $("btn-camara").textContent = "📷 Escanear producto";
+    }
+    function alLeer(txt) {
+      var ahora = Date.now();
+      if (ahora - ultT < 800) return;
+      if (txt === ultCod && ahora - ultT < 2500) return;
+      ultCod = txt; ultT = ahora;
+      consultar(deQR(txt), false);
+    }
+    function prepararLuz() {
+      try {
+        var v = document.querySelector("#lector video");
+        track = v && v.srcObject && v.srcObject.getVideoTracks()[0];
+        var cp = track && track.getCapabilities && track.getCapabilities();
+        $("btn-luz").style.display = cp && cp.torch ? "block" : "none";
+      } catch (e) { track = null; }
+    }
+    /* ---------- Solo cámara trasera ---------- */
+    var RE_FRONTAL = /front|frontal|delantera|selfie|facing user/i;
+    var RE_TRASERA = /back|rear|trasera|posterior|environment/i;
+    async function camarasTraseras() {
+      var cams = [];
+      try { cams = await window.Html5Qrcode.getCameras(); } catch (e) {}
+      var r = (cams || []).filter(function (c) { var l = c.label || ""; return RE_TRASERA.test(l) && !RE_FRONTAL.test(l); });
+      // La cámara principal suele ser la "0": va primero.
+      r.sort(function (a, b) { return /\b0\b/.test(b.label) - /\b0\b/.test(a.label); });
+      return r;
+    }
+    function esFrontal() {
+      try {
+        var v = document.querySelector("#lector video");
+        var t = v && v.srcObject && v.srcObject.getVideoTracks()[0];
+        if (!t) return false;
+        var f = t.getSettings ? t.getSettings().facingMode : "";
+        return f === "user" || RE_FRONTAL.test(t.label || "");
+      } catch (e) { return false; }
+    }
+    async function abrirCamara(idForzado) {
+      if (scanner) { await detener(); return; }
+      if (!window.isSecureContext) { estado("La cámara necesita una conexión segura (https). Escribe el código.", true); return; }
+      estado("Abriendo la cámara…", false);
+      try {
+        await cargarLibreria();
+        $("visor").style.display = "block";
+        var F = window.Html5QrcodeSupportedFormats;
+        var cfg = { verbose: false, useBarCodeDetectorIfSupported: true };
+        if (F) cfg.formatsToSupport = [F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_128, F.CODE_39, F.QR_CODE].filter(function (x) { return x !== undefined; });
+        // La cámara trasera se pide dentro de las propias restricciones de video (si no, algunos teléfonos abren la frontal).
+        var forzada = (typeof idForzado === "string" && idForzado) ? idForzado : null, guardada = null;
+        try { localStorage.removeItem("precios_cam_id"); guardada = localStorage.getItem("precios_cam_trasera"); } catch (e0) {}
+        var mejora = { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] };
+        var intentos = [];
+        if (forzada) intentos.push([forzada, { fps: 12 }]);
+        else {
+          if (guardada) intentos.push([guardada, { fps: 15 }]);
+          intentos.push([{ facingMode: { exact: "environment" } }, { fps: 15, videoConstraints: Object.assign({ facingMode: { exact: "environment" } }, mejora) }]);
+          intentos.push([{ facingMode: "environment" }, { fps: 15, videoConstraints: Object.assign({ facingMode: "environment" }, mejora) }]);
+          intentos.push([{ facingMode: "environment" }, { fps: 12 }]);
+        }
+        var ok = false, err = null;
+        async function probar(cam, conf) {
+          try {
+            scanner = new window.Html5Qrcode("lector", cfg);
+            await scanner.start(cam, conf, alLeer, function () {});
+            if (esFrontal()) { await scanner.stop(); throw new Error("frontal"); }
+            ok = true;
+          } catch (e) {
+            err = e; try { scanner.clear(); } catch (x) {} scanner = null;
+          }
+        }
+        for (var i = 0; i < intentos.length && !ok; i++) {
+          await probar(intentos[i][0], intentos[i][1]);
+          if (err && err.name === "NotAllowedError") break;
+        }
+        // Último recurso: abrir la trasera por su identificador.
+        if (!ok && !(err && err.name === "NotAllowedError")) {
+          var tras = await camarasTraseras();
+          for (var j = 0; j < tras.length && !ok; j++) await probar(tras[j].id, { fps: 12 });
+        }
+        if (!ok) throw err || new Error("camara");
+        if (forzada) { try { localStorage.setItem("precios_cam_trasera", forzada); } catch (e1) {} }
+        prepararLuz();
+        $("btn-cambiar").style.display = (await camarasTraseras()).length > 1 ? "block" : "none";
+        $("btn-camara").textContent = "✕ Cerrar cámara";
+        estado("Apunta al código de barras o QR. Si no lo encuentra, escribe el nombre.", false);
+      } catch (e) {
+        await detener();
+        var n = e && e.name ? e.name : "";
+        estado(n === "NotAllowedError" ? "Permiso de cámara denegado. Actívalo en los ajustes del navegador o escribe el nombre." :
+          n === "NotFoundError" ? "No se encontró una cámara. Escribe el nombre o el código." :
+          n === "NotReadableError" ? "La cámara está en uso por otra app. Ciérrala e inténtalo de nuevo." :
+          "No se pudo abrir la cámara. Escribe el nombre o el código.", true);
+      }
+    }
+
+    /* ---------- Eventos ---------- */
+    function ejecutar() {
+      var s = $("codigo").value.trim();
+      if (!s) return;
+      if (!/\s/.test(s) && s.length >= 6 && /\d/.test(s) && /^[\w.\-]+$/.test(s)) consultar(s, true);
+      else buscarTexto(s, true);
+    }
+    async function cambiarCamara() {
+      if (!scanner) return;
+      var cams = await camarasTraseras();
+      if (cams.length < 2) { estado("Este teléfono solo tiene una cámara trasera disponible.", true); return; }
+      var actual = null;
+      try { actual = track && track.getSettings && track.getSettings().deviceId; } catch (e) {}
+      var i = -1; for (var k = 0; k < cams.length; k++) if (cams[k].id === actual) i = k;
+      var sig = cams[(i + 1) % cams.length];
+      await detener();
+      await abrirCamara(sig.id);
+    }
+    $("btn-camara").addEventListener("click", function () { abrirCamara(); });
+    $("btn-cambiar").addEventListener("click", cambiarCamara);
+    $("btn-buscar").addEventListener("click", ejecutar);
+    $("codigo").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ejecutar(); } });
+    $("codigo").addEventListener("input", function () { clearTimeout(tmr); var v = this.value; tmr = setTimeout(function () { buscarTexto(v, false); }, 220); });
+    $("btn-enviar").addEventListener("click", enviar);
+    $("cliente").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); enviar(); } });
+    $("btn-ver").addEventListener("click", function () { try { $("carrito").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} });
+    $("btn-luz").addEventListener("click", function () {
+      if (!track) return;
+      luz = !luz;
+      track.applyConstraints({ advanced: [{ torch: luz }] }).catch(function () { luz = false; });
+    });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && scanner) detener(); });
+    iniciar();
+  })();
+  </script>
+</body>
+</html>
